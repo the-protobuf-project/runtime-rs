@@ -72,6 +72,33 @@ impl McpClient {
             .1
     }
 
+    /// Sends one request the way a 2026-07-28 client does: no `initialize`, the version in
+    /// the `MCP-Protocol-Version` header, and the lifecycle in the request's `_meta`.
+    pub async fn call_2026_07_28(&mut self, method: &str, mut params: Value) -> Value {
+        params["_meta"] = json!({
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {"name": "runtime-rs-test", "version": "1.0.0"},
+            "io.modelcontextprotocol/clientCapabilities": {},
+        });
+        self.next_id += 1;
+        let id = self.next_id + 1;
+        // SEP-2243 standard headers: the method, and the tool, prompt or resource it names.
+        let named = params
+            .get("name")
+            .or_else(|| params.get("uri"))
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        let mut request = self
+            .request(json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}))
+            .header("mcp-protocol-version", "2026-07-28")
+            .header("mcp-method", method);
+        if let Some(named) = named {
+            request = request.header("mcp-name", named);
+        }
+        let response = request.send().await.expect("mcp request");
+        parse(&response.text().await.unwrap_or_default())
+    }
+
     /// Sends a request and answers every elicitation the server sends while it runs with
     /// `answer`, returning the request's own response.
     pub async fn call_answering(&mut self, method: &str, params: Value, answer: Value) -> Value {
