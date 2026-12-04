@@ -2,8 +2,10 @@
 
 [Workspace guide](../README.md) · [Workflows](workflows/README.md)
 
-`dependabot.yaml` requests weekly Cargo-workspace and GitHub Actions updates,
-with dependency labels and scoped commit prefixes. Workflow files define
+`dependabot.yml` requests weekly Cargo-workspace and GitHub Actions updates,
+with dependency labels and scoped commit prefixes. Dependabot PRs are not
+auto-merged: walle (the tpp-walle GitHub App) routes them to Infra & Devops,
+and a person merges once CI is green. Workflow files define
 validation, tag-triggered GitHub releases, and manually selected crates.io
 publishing. Merely editing documentation does not execute a release.
 

@@ -1,12 +1,35 @@
+# Dependabot PRs are not auto-merged: walle (the tpp-walle GitHub App) routes
+# them to Infra & Devops, and a person merges once CI is green.
 version: 2
 updates:
-  - package-ecosystem: "cargo"
+  # GitHub Actions
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(ci)"
+    labels:
+      - dependencies
+    groups:
+      github-actions-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  # Cargo workspace — one entry covers every member crate, since they
+  # share a single root Cargo.lock. tools/docgen is excluded from the
+  # workspace, so it is listed on its own.
+  - package-ecosystem: cargo
     directories:
       - "/" # the workspace: every crate under it
       - "/tools/docgen" # excluded from the workspace
     schedule:
-      interval: "weekly"
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    schedule:
-      interval: "weekly"
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+    labels:
+      - dependencies
+    groups:
+      cargo-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
