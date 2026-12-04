@@ -39,6 +39,14 @@ cargo test -p tpp-database --all-features
 docker compose -p runtime-database-mongodb-live -f database/docker/compose.mongodb.live.yaml down
 ```
 
+`release-please.yml` runs on every main-branch push. It keeps one release PR
+open (release-please manifest mode: `release-please-config.json` and
+`.release-please-manifest.json`, one `rust` package per crate directory with
+the `cargo-workspace` plugin). Merging that PR tags each released crate
+`<dir>/vX.Y.Z` and creates its GitHub release, then calls `release.yaml` for
+each tag. It calls `publish.yaml` for released crates in its choice list only
+when the repository variable `CRATES_IO_AUTO_PUBLISH` is `true`.
+
 `release.yaml` responds to workspace `vX.Y.Z` or crate-scoped `crate/vX.Y.Z`
 tags. It tests the workspace, builds notes from Git history (scoped to the
 crate directory when applicable), then creates a GitHub release. A release

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "rust",
+  "include-component-in-tag": true,
+  "include-v-in-tag": true,
+  "tag-separator": "/",
+  "bump-minor-pre-major": true,
+  "plugins": [
+    "cargo-workspace"
+  ],
+  "initial-version": "0.1.0",
+  "packages": {
+    "agents": {
+      "component": "agents"
+    },
+    "cache": {
+      "component": "cache"
+    },
+    "config": {
+      "component": "config"
+    },
+    "database": {
+      "component": "database"
+    },
+    "grpc": {
+      "component": "grpc"
+    },
+    "network": {
+      "component": "network"
+    },
+    "streams": {
+      "component": "streams"
+    },
+    "telemetry": {
+      "component": "telemetry"
+    }
+  }
+}

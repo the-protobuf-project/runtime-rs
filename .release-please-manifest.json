@@ -1,0 +1,10 @@
+{
+  "agents": "0.0.0",
+  "cache": "0.0.0",
+  "config": "0.0.0",
+  "database": "0.0.0",
+  "grpc": "0.0.0",
+  "network": "0.0.0",
+  "streams": "0.0.0",
+  "telemetry": "0.0.0"
+}
