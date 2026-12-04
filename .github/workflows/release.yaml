@@ -7,9 +7,23 @@ on:
       # Crate-scoped release:    network/v0.5.0  runtime/v0.2.0  etc.
       - "v[0-9]+.[0-9]+.[0-9]+*"
       - "*/v[0-9]+.[0-9]+.[0-9]+*"
+  # release-please.yml calls this after it tags a release: a tag pushed with
+  # GITHUB_TOKEN does not trigger the push event above. That run finds the
+  # GitHub release (and its notes) already created, so it only tests the
+  # workspace at the tag.
+  workflow_call:
+    inputs:
+      tag:
+        description: "The release tag, e.g. network/v0.2.0"
+        required: true
+        type: string
 
 permissions:
   contents: write
+
+env:
+  # The tag pushed, or the one release-please.yml passes in.
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   release:
@@ -20,17 +34,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # full history for changelog generation
+          ref: ${{ env.TAG }}
 
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-
-      # Tags like "network/v0.5.0" scope the changelog to that crate's
       # directory; a bare "v1.2.3" is workspace-wide.
       - name: Identify crate scope
         id: scope
         run: |
-          TAG="${{ github.ref_name }}"
           if [[ "$TAG" == *"/"* ]]; then
             CRATE_DIR="${TAG%%/*}"
             VERSION="${TAG#*/}"
@@ -47,8 +59,11 @@ jobs:
       - name: Test workspace
         run: cargo test --workspace
 
+      # Notes and the release itself only for a pushed tag: release-please
+      # writes both for the releases it makes.
       - name: Generate changelog
         id: changelog
+        if: github.ref_type == 'tag'
         run: |
           TAG="${{ steps.scope.outputs.tag }}"
           CRATE_DIR="${{ steps.scope.outputs.crate_dir }}"
@@ -76,9 +91,10 @@ jobs:
           } > release_notes.md
 
       - name: Create GitHub release
+        if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
-          tag_name: ${{ github.ref_name }}
+          tag_name: ${{ env.TAG }}
           name: ${{ steps.scope.outputs.tag }}
           body_path: release_notes.md
           draft: false
