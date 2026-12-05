@@ -85,7 +85,7 @@ http-body = { workspace = true, optional = true }
 # Windows only: the owner-only security descriptor a named pipe is created with. std and
 # tokio have no safe API for one; see src/listen/sys/windows_security.rs.
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_System_SystemServices",
