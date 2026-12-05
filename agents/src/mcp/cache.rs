@@ -1,7 +1,9 @@
 //! How long a client may treat a result as fresh, and who may share it.
 //!
 //! Protocol revision 2026-07-28 made list and read results cacheable. A hint is a declaration
-//! the proto carries, so generated code states it and this is where it is held.
+//! the proto carries, so generated code states it and this is where it is held. Only clients on
+//! that revision or later receive it: for a client that negotiated an older one, rmcp drops
+//! `ttlMs` and `cacheScope` from the result.
 
 use std::collections::HashMap;
 

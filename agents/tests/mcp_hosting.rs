@@ -92,7 +92,14 @@ async fn extras_interceptors_and_cache_hints_are_applied_around_the_handler() {
         "{tools}"
     );
     assert_eq!(echo["inputSchema"]["required"], json!(["api_key"]));
-    assert_eq!(tools["result"]["ttlMs"], 60_000, "{tools}");
+    // Cache hints are a 2026-07-28 field: rmcp strips them for a client that initialized
+    // on an older version, and this one negotiated 2025-06-18.
+    assert!(tools["result"].get("ttlMs").is_none(), "{tools}");
+    let modern = McpClient::new(format!("http://127.0.0.1:{port}/mcp"))
+        .call_2026_07_28("tools/list", json!({}))
+        .await;
+    assert_eq!(modern["result"]["ttlMs"], 60_000, "{modern}");
+    assert_eq!(modern["result"]["cacheScope"], "public", "{modern}");
 
     let called = client
         .call(
@@ -126,6 +133,10 @@ async fn extras_interceptors_and_cache_hints_are_applied_around_the_handler() {
 
     let read = client
         .call("resources/read", json!({"uri": "probe://probe"}))
+        .await;
+    assert!(read["result"].get("ttlMs").is_none(), "{read}");
+    let read = McpClient::new(format!("http://127.0.0.1:{port}/mcp"))
+        .call_2026_07_28("resources/read", json!({"uri": "probe://probe"}))
         .await;
     assert_eq!(read["result"]["ttlMs"], 5_000, "{read}");
     assert_eq!(read["result"]["cacheScope"], "private", "{read}");
