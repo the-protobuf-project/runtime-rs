@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/the-protobuf-project/runtime-rs/compare/database/v0.1.0...database/v0.1.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **database:** optional Arrow and telemetry, upsert, coalesced Tauri store saves ([#109](https://github.com/the-protobuf-project/runtime-rs/issues/109)) ([09dd48c](https://github.com/the-protobuf-project/runtime-rs/commit/09dd48c1e4b0599db919479e2393e890fb93a719))
+
 ## 0.1.0 (2026-12-05)
 
 

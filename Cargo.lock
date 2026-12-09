@@ -9561,7 +9561,7 @@ dependencies = [
 
 [[package]]
 name = "tpp-database"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "arrow-array 60.2.0",
  "arrow-flight 60.2.0",
