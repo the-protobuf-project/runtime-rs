@@ -2,7 +2,7 @@
   "agents": "0.1.0",
   "cache": "0.1.0",
   "config": "0.1.0",
-  "database": "0.1.0",
+  "database": "0.1.1",
   "grpc": "0.1.0",
   "network": "0.1.0",
   "streams": "0.1.0",
