@@ -16,7 +16,7 @@ cargo test -p tpp-database
 | `write`, `query`, `admin` | Actual SDK encoding/HTTP/Flight requests and controlled failures |
 | `ingest`, `compose` | Queue backpressure, flush/close, errors, buffered/mirrored writes |
 | `arrow`, `arrow_query`, `arrow_paging`, `arrow_aggregate`, `arrow_segments` | Capture recovery, pagination, keyset order against a reference sort, reductions, rotation and bounds pruning |
-| `dependency_graph` | No aws-lc, parquet or zstd is linked, and a capture-only build has one Arrow major |
+| `dependency_graph` | No aws-lc, parquet or zstd is linked, a capture-only build has one Arrow major, and a Tauri-store-only build links no Arrow and no OpenTelemetry |
 | `observations` | Every capability, complete stream lifetime, cancellation, safe exported signals |
 | `cached`, `cached_capabilities` | `database::cached` over an in-memory store and tpp-cache's in-memory Aside (feature `cached`) |
 | `file_size` | Rust sources/tests stay below 200 lines |

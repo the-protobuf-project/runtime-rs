@@ -154,6 +154,25 @@ where
     /// that owns them. `m`'s etag, when set, guards the write.
     async fn update_output_only(&self, m: &M, paths: &[String]) -> Result<M>;
 
+    /// Stores `m` under its name whether or not a record is there, AIP-134's
+    /// `allow_missing`: creates it when missing, else writes every mutable field as `update`
+    /// with an empty mask does, keeping the create time. `m`'s etag, when set, guards the
+    /// write as in `update`.
+    ///
+    /// [`RecordsRepository`] checks and writes in one transaction, and needs `m` named; a
+    /// record another writer creates in between is then updated, not overwritten. This default, for
+    /// other implementations, runs `update`, then `create` on `NotFound`, then `update`
+    /// again on `AlreadyExists`, when a concurrent writer created the record in between.
+    async fn upsert(&self, m: &M) -> Result<M> {
+        match self.update(m, &[]).await {
+            Err(crate::Error::NotFound) => match self.create(m).await {
+                Err(crate::Error::AlreadyExists) => self.update(m, &[]).await,
+                other => other,
+            },
+            other => other,
+        }
+    }
+
     /// Deletes the record: marks it deleted under soft delete, else removes it. `if_match`,
     /// when given and not empty, is the etag the record must still have.
     async fn delete(&self, name: &str, if_match: Option<&str>) -> Result<()>;

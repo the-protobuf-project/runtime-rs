@@ -9,7 +9,7 @@ use super::client::D1Client;
 use super::filter;
 use super::sql::{self, bind, quote};
 use super::wire::{Outcome, Statement};
-use super::write::{by_key, insert};
+use super::write::{by_key, insert, upsert};
 use crate::records::{
     self, Capabilities, DB, ListOptions, ListResult, Resource, Row, WriteResult, core,
 };
@@ -120,6 +120,18 @@ impl records::Driver for D1Driver {
             return Err(Error::NotFound);
         }
         Ok(WriteResult::done(records::columns_to_message(res, &cols)?))
+    }
+
+    /// One SQLite `INSERT ... ON CONFLICT (key) DO UPDATE ... RETURNING *`, so no writer lands
+    /// between finding the record and writing it.
+    async fn upsert(&self, res: &Resource, msg: &DynamicMessage) -> Result<WriteResult> {
+        let (stmt, key) = upsert(res, msg)?;
+        let rows = self.select(res, stmt).await?;
+        match rows.first() {
+            Some(row) => Ok(WriteResult::done(records::columns_to_message(res, row)?)),
+            // DO NOTHING returns no row: the record was there and nothing was to change.
+            None => Ok(WriteResult::done(self.get(res, &key).await?)),
+        }
     }
 
     async fn delete(&self, res: &Resource, key: &str) -> Result<()> {

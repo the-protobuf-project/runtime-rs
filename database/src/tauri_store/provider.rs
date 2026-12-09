@@ -2,6 +2,8 @@
 
 use std::path::Path;
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+use std::time::Duration;
 
 use tauri::{AppHandle, Runtime};
 use tauri_plugin_store::{Store, StoreBuilder};
@@ -9,6 +11,7 @@ use tauri_plugin_store::{Store, StoreBuilder};
 use super::TauriStoreDriver;
 use super::driver::Inner;
 use super::keys::Keys;
+use super::save::Save;
 use crate::records::{Capabilities, DB, Provider, ReleaseFn, check_database_name};
 use crate::{Error, Result};
 
@@ -17,7 +20,8 @@ use crate::{Error, Result};
 pub struct TauriStoreProvider<R: Runtime> {
     store: Arc<Store<R>>,
     lock: Arc<tokio::sync::Mutex<()>>,
-    durable: bool,
+    save: Save,
+    scheduled: Arc<AtomicBool>,
 }
 
 impl<R: Runtime> TauriStoreProvider<R> {
@@ -42,14 +46,32 @@ impl<R: Runtime> TauriStoreProvider<R> {
         Self {
             store,
             lock: Arc::default(),
-            durable: true,
+            save: Save::EachWrite,
+            scheduled: Arc::default(),
         }
     }
 
     /// Whether each write is saved before it returns (the default). Off, writes stay in
     /// memory until the plugin's autosave, an explicit save, or [`DB::close`].
     pub fn durable(mut self, durable: bool) -> Self {
-        self.durable = durable;
+        self.save = match durable {
+            true => Save::EachWrite,
+            false => Save::Manual,
+        };
+        self
+    }
+
+    /// Saves writes together: a write returns once it is in memory, and the file is written
+    /// once, `delay` after the first write since the last save, with every write made by
+    /// then. The store saves the whole file each time, so a burst of writes costs one rewrite
+    /// rather than one each. A crash within `delay` loses those writes; [`DB::close`] saves
+    /// at once. A transaction's writes still reach the file together. A zero `delay` is
+    /// [`durable(true)`](Self::durable).
+    pub fn save_after(mut self, delay: Duration) -> Self {
+        self.save = match delay.is_zero() {
+            true => Save::EachWrite,
+            false => Save::Coalesced(delay),
+        };
         self
     }
 
@@ -71,7 +93,8 @@ impl<R: Runtime> Provider for TauriStoreProvider<R> {
             keys: Keys::new(name),
             name: name.to_owned(),
             lock: self.lock.clone(),
-            durable: self.durable,
+            save: self.save,
+            scheduled: self.scheduled.clone(),
         });
         let driver = Arc::new(TauriStoreDriver {
             inner: inner.clone(),

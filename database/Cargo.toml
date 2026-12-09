@@ -17,11 +17,18 @@ use-for = "Store proto records in Postgres, MySQL, SQLite, Cloudflare D1, MongoD
 name = "database"
 
 [features]
-default = ["influxdb"]
-telemetry-sdk = ["telemetry/tpp-sdk"]
+default = ["influxdb", "arrow", "telemetry"]
+# Operation spans and metrics through tpp-telemetry (OpenTelemetry): `store::instrument`,
+# `records::observe`, the ingest workers, `buffered` and `mirror`. On by default; a records-only
+# build (a Tauri store, say) turns default features off and links no OpenTelemetry.
+telemetry = ["dep:telemetry"]
+telemetry-sdk = ["telemetry", "telemetry/tpp-sdk"]
 # The InfluxDB 3 backend. A feature because influxdb3-client 0.3, its latest release, requires
 # Arrow 59: turning this off is what leaves a capture-only build on one Arrow major, 60.
-influxdb = ["dep:influxdb3-client", "dep:reqwest", "dep:rustls", "dep:webpki-roots"]
+influxdb = ["telemetry", "dep:influxdb3-client", "dep:reqwest", "dep:rustls", "dep:webpki-roots"]
+# The Arrow capture and series store, `database::arrow`: Arrow 60 and its IPC files. On by
+# default; off, no Arrow crate is compiled (nor tiny-keccak, which Arrow's hashing brings).
+arrow = ["telemetry", "dep:arrow-array", "dep:arrow-schema", "dep:arrow-ipc"]
 # The SQL backend, `database::orm`: runtime-go's `database/orm` over sqlx and sea-query. One
 # feature per dialect, so a Postgres service does not compile SQLite's C library and a SQLite
 # tool does not link a network client; `orm` turns on all three, as Go's GORM driver claims.
@@ -50,7 +57,7 @@ tauri-store-test = ["tauri-store", "tauri/test"]
 live-tests = []
 
 [dependencies]
-telemetry.workspace = true
+telemetry = { workspace = true, optional = true }
 async-trait.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -77,9 +84,9 @@ rustls = { workspace = true, optional = true, features = ["tls12"] }
 webpki-roots = { version = "1", optional = true }
 # The Redis backend's client: the workspace's, so the cache's connection manager is accepted.
 redis = { workspace = true, optional = true }
-arrow-array = "60"
-arrow-schema = "60"
-arrow-ipc = "60"
+arrow-array = { version = "60", optional = true }
+arrow-schema = { version = "60", optional = true }
+arrow-ipc = { version = "60", optional = true }
 # The Tauri store backend (feature `tauri-store`). No default features: the backend needs the
 # runtime and the store, not a webview.
 tauri = { version = "2", optional = true, default-features = false }
@@ -99,7 +106,7 @@ bson = { version = "3.1", features = ["serde", "serde_json-1"], optional = true 
 [[example]]
 name = "capture"
 path = "examples/capture/main.rs"
-required-features = ["influxdb"]
+required-features = ["influxdb", "arrow"]
 
 [[example]]
 name = "influxdb"
@@ -139,7 +146,7 @@ required-features = ["d1", "orm-sqlite"]
 [[test]]
 name = "records_observe"
 path = "tests/records_observe.rs"
-required-features = ["orm-sqlite"]
+required-features = ["orm-sqlite", "telemetry"]
 
 [[test]]
 name = "orm_sqlite"

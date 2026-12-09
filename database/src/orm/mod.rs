@@ -48,6 +48,7 @@ mod rows;
 mod schema;
 #[cfg(feature = "orm-sqlite")]
 mod sqlite;
+mod upsert;
 mod values;
 
 pub use dialect::Dialect;

@@ -1,6 +1,7 @@
 //! Transactions and bulk writes: all or nothing.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use database::Error;
 
@@ -78,4 +79,28 @@ async fn a_bulk_create_is_all_or_nothing() {
         .await
         .unwrap();
     assert!(got[0].is_some() && got[1].is_none());
+}
+
+/// A transaction dropped part way (its caller timed out) puts the store back, so a save
+/// that follows, here `close`'s, never carries half of it.
+#[tokio::test]
+async fn a_cancelled_transaction_leaves_nothing() {
+    let (_app, p, path) = provider();
+    let (db, res) = (db(&p).await, Arc::new(support::books()));
+    let r = res.clone();
+    let run = db.tx.run(Box::new(move |tx| {
+        Box::pin(async move {
+            tx.create(&r, &support::book("half", "Half", 1)).await?;
+            std::future::pending::<()>().await;
+            Ok(())
+        })
+    }));
+    assert!(
+        tokio::time::timeout(Duration::from_millis(100), run)
+            .await
+            .is_err()
+    );
+    assert!(!db.exists(&res, "books/half").await.unwrap());
+    db.close().await.unwrap();
+    assert!(!on_disk(&path).contains_key("books:rec:books/half"));
 }

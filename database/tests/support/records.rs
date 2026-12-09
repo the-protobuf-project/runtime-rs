@@ -3,6 +3,11 @@
 
 #![allow(dead_code)]
 
+#[path = "upsert.rs"]
+mod upsert;
+#[allow(unused_imports)]
+pub use upsert::upsert;
+
 use database::records::{Column, Kind, Resource, Value};
 use prost_reflect::{DescriptorPool, DynamicMessage, MessageDescriptor};
 use prost_types::field_descriptor_proto::{Label, Type};

@@ -61,7 +61,7 @@ impl<E: Engine> SqlDriver<E> {
     }
 
     /// Each column's value as an expression: bound, and cast where the column needs it.
-    fn values(&self, res: &Resource, cols: &Row) -> Result<Vec<(Alias, Expr)>> {
+    pub(super) fn values(&self, res: &Resource, cols: &Row) -> Result<Vec<(Alias, Expr)>> {
         cols.iter()
             .map(|(k, v)| {
                 let col = res.lookup_column(k);
@@ -116,6 +116,11 @@ impl<E: Engine> records::Driver for SqlDriver<E> {
             return Err(Error::NotFound);
         }
         Ok(WriteResult::done(records::columns_to_message(res, &cols)?))
+    }
+
+    /// One `INSERT ... ON CONFLICT` on Postgres and SQLite, steps on MySQL: see `orm/upsert.rs`.
+    async fn upsert(&self, res: &Resource, msg: &DynamicMessage) -> Result<WriteResult> {
+        self.upsert_row(res, msg).await
     }
 
     async fn delete(&self, res: &Resource, key: &str) -> Result<()> {

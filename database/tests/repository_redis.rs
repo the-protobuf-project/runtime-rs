@@ -32,6 +32,8 @@ mod support {
     pub mod repo_suite;
     #[path = "repo_update.rs"]
     pub mod repo_update;
+    #[path = "repo_upsert.rs"]
+    pub mod repo_upsert;
 }
 
 use std::panic::AssertUnwindSafe;

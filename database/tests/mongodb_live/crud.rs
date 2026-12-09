@@ -47,6 +47,11 @@ async fn crud() {
     .await;
 }
 
+#[tokio::test]
+async fn upsert() {
+    with_db(|f| async move { crate::support::upsert(&f.db, &f.res).await }).await;
+}
+
 /// BSON has no unsigned 64-bit integer, so a large uint64 would come back negative if it
 /// were handed to the driver as is.
 #[tokio::test]

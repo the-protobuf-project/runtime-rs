@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use prost_reflect::DynamicMessage;
 
 use super::Resource;
+use super::upsert_in_steps;
 use crate::Result;
 
 /// The CRUD contract over proto messages. Drivers return [`crate::Error::NotFound`] and
@@ -28,6 +29,18 @@ pub trait Driver: Send + Sync {
     }
     /// Overwrites the record identified by `msg`'s primary key; `NotFound` when there is none.
     async fn update(&self, res: &Resource, msg: &DynamicMessage) -> Result<WriteResult>;
+    /// Stores `msg` under its primary key whether or not a record is there: creates it when
+    /// missing, else overwrites it as [`update`](Self::update) does, keeping its create time
+    /// and any key the driver generated. `AlreadyExists` only when a unique value is held by
+    /// another record.
+    ///
+    /// Backends that can say it in one step override this: Postgres and SQLite
+    /// (`INSERT ... ON CONFLICT ... DO UPDATE`), D1 (the same in SQLite), MongoDB (an update
+    /// with `upsert`) and the Tauri store (one write under its lock). The default, which MySQL
+    /// and Redis use, is [`upsert_in_steps`].
+    async fn upsert(&self, res: &Resource, msg: &DynamicMessage) -> Result<WriteResult> {
+        upsert_in_steps(self, res, msg).await
+    }
     /// Removes the record under `key`; `NotFound` when there is none.
     async fn delete(&self, res: &Resource, key: &str) -> Result<()>;
     /// A page of records matching `opts`.

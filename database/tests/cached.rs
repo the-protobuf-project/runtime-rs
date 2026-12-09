@@ -90,6 +90,26 @@ async fn update_is_visible_immediately() {
 }
 
 #[tokio::test]
+async fn upsert_is_visible_immediately() {
+    let (db, _, res) = setup();
+    let first = db.get(&res, "books/a").await;
+    assert!(matches!(first, Err(Error::NotFound)), "{first:?}");
+    db.upsert(&res, &book("a", "First", 1)).await.unwrap();
+    let got = db
+        .get(&res, "books/a")
+        .await
+        .expect("a remembered absence was served");
+    assert_eq!(string_field(&got, "title"), "First");
+    db.upsert(&res, &book("a", "Second", 1)).await.unwrap();
+    let got = db.get(&res, "books/a").await.unwrap();
+    assert_eq!(
+        string_field(&got, "title"),
+        "Second",
+        "a stale record was served"
+    );
+}
+
+#[tokio::test]
 async fn delete_is_visible_immediately() {
     let (db, _, res) = setup();
     db.create(&res, &book("a", "A", 1)).await.unwrap();

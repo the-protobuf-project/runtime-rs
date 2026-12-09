@@ -123,6 +123,16 @@ impl records::Driver for Driver {
         Ok(out)
     }
 
+    /// Stores a record whether or not it was there, through the driver underneath's own
+    /// upsert, and drops the cached copy or the remembered absence.
+    async fn upsert(&self, res: &Resource, msg: &DynamicMessage) -> Result<WriteResult> {
+        let out = self.next.upsert(res, msg).await?;
+        if let Ok(key) = key_of(res, &out.message).or_else(|_| key_of(res, msg)) {
+            self.forget(res, &key).await;
+        }
+        Ok(out)
+    }
+
     /// Removes a record and drops the cached copy.
     async fn delete(&self, res: &Resource, key: &str) -> Result<()> {
         self.next.delete(res, key).await?;

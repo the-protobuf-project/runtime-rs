@@ -21,6 +21,9 @@
 //! - **Durability:** each write is saved before it returns ([`TauriStoreProvider::durable`]
 //!   turns that off). The plugin writes the file in place, not through a rename, so a crash
 //!   during a save can leave it truncated.
+//! - **Saving together:** a save rewrites the whole file, so its cost grows with what the
+//!   file holds. [`TauriStoreProvider::save_after`] saves a burst of writes once.
+//! - **Upsert:** one write under the store's lock, whether the record was there or not.
 //! - **Uniqueness:** a unique column's value is reserved under its own key, checked and
 //!   written under the store's lock, so `AlreadyExists` holds under concurrent writers in
 //!   the process. Another process writing the same file is not coordinated with.
@@ -38,6 +41,7 @@ mod keys;
 mod list;
 mod ops;
 mod provider;
+mod save;
 mod tx;
 
 pub use driver::TauriStoreDriver;

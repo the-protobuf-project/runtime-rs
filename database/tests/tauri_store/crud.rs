@@ -1,10 +1,13 @@
 //! Writes, reads and their outcomes, and uniqueness under concurrency.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use database::Error;
+use database::records::Provider;
+use database::tauri_store::TauriStoreProvider;
 
-use super::{db, on_disk, provider, support};
+use super::{app, db, on_disk, provider, support};
 
 #[tokio::test]
 async fn a_record_round_trips_and_reaches_the_file() {
@@ -95,4 +98,76 @@ async fn concurrent_claims_on_one_value_admit_one() {
         .filter(|r| r.as_ref().unwrap().is_ok())
         .count();
     assert_eq!(won, 1);
+}
+
+#[tokio::test]
+async fn upsert_is_one_write_under_the_lock() {
+    let (_app, p, path) = provider();
+    let (db, res) = (db(&p).await, support::books());
+    support::upsert(&db, &res).await;
+    assert!(
+        on_disk(&path).contains_key("books:rec:books/raced"),
+        "saved before returning"
+    );
+}
+
+#[tokio::test]
+async fn save_after_writes_a_burst_in_one_save() {
+    let app = app();
+    let dir = std::env::temp_dir().join(format!("tpp-tauri-store-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("records.json");
+    let p = TauriStoreProvider::open(app.handle(), &path)
+        .unwrap()
+        .save_after(Duration::from_secs(2));
+    let (db, res) = (p.set_database("").await.unwrap(), support::books());
+    for i in 0..10 {
+        db.upsert(
+            &res,
+            &support::book(&i.to_string(), &format!("Book {i}"), i),
+        )
+        .await
+        .unwrap();
+    }
+    assert!(
+        !path.exists() || !on_disk(&path).contains_key("books:rec:books/9"),
+        "a write returns before the save"
+    );
+    assert_eq!(
+        db.get(&res, "books/9")
+            .await
+            .unwrap()
+            .get_field_by_name("pages")
+            .unwrap()
+            .as_i32(),
+        Some(9),
+        "and is read back from memory"
+    );
+    let mut saved = false;
+    for _ in 0..100 {
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        if path.exists() && on_disk(&path).contains_key("books:rec:books/9") {
+            saved = true;
+            break;
+        }
+    }
+    assert!(saved, "the burst reached the file");
+    let on_file = on_disk(&path);
+    assert_eq!(
+        (0..10)
+            .filter(|i| on_file.contains_key(&format!("books:rec:books/{i}")))
+            .count(),
+        10,
+        "every write of the burst is in the one save"
+    );
+
+    db.upsert(&res, &support::book("late", "Late", 1))
+        .await
+        .unwrap();
+    db.close().await.unwrap();
+    assert!(
+        on_disk(&path).contains_key("books:rec:books/late"),
+        "close saves at once"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
 }

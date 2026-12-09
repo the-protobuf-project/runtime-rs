@@ -35,6 +35,11 @@ impl<R: tauri::Runtime> Inner<R> {
     }
 
     pub(super) fn update(&self, res: &Resource, msg: &DynamicMessage) -> Result<WriteResult> {
+        self.replace(res, msg, false)
+    }
+
+    /// `update`; as an upsert, a generated column `msg` leaves empty also keeps its value.
+    fn replace(&self, res: &Resource, msg: &DynamicMessage, upsert: bool) -> Result<WriteResult> {
         let mut row = message_to_columns(res, msg)?;
         let key = key_of(res, &row)?;
         let old = self.load(res, &key)?.ok_or(Error::NotFound)?;
@@ -50,11 +55,31 @@ impl<R: tauri::Runtime> Inner<R> {
                 old.get(&col.name).cloned().unwrap_or(Value::Null),
             );
         }
+        // A column no message field carries (a generated surrogate key, a parent's id) is not
+        // in the message, so it keeps its stored value, as a SQL `UPDATE` leaves it.
+        for col in &res.columns {
+            let generated = upsert && col.generated.is_some() && !col.primary_key;
+            let omitted = row.get(&col.name).is_none_or(|v| generated && v.is_empty());
+            if omitted && let Some(v) = old.get(&col.name) {
+                row.insert(col.name.clone(), v.clone());
+            }
+        }
         self.reserve(res, &key, &row, Some(&old))?;
         self.release(res, &key, &old, Some(&row));
         self.store
             .set(self.keys.record(res, &key), codec::encode(&row));
         Ok(WriteResult::done(stored(res, msg, &row)?))
+    }
+
+    /// `msg` stored whether or not its record is there: an [`update`](Self::update) when it
+    /// is, else a [`create`](Self::create). The driver runs it under the store's lock, so no
+    /// writer lands between the check and the write.
+    pub(super) fn upsert(&self, res: &Resource, msg: &DynamicMessage) -> Result<WriteResult> {
+        let row = message_to_columns(res, msg)?;
+        match key_of(res, &row) {
+            Ok(key) if self.store.has(self.keys.record(res, &key)) => self.replace(res, msg, true),
+            _ => self.create(res, msg),
+        }
     }
 
     pub(super) fn delete(&self, res: &Resource, key: &str) -> Result<()> {

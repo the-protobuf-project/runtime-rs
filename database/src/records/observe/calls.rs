@@ -54,6 +54,10 @@ impl Driver for Observed<dyn Driver> {
         self.run("update", self.next.update(res, msg), 1, |_| 0)
             .await
     }
+    async fn upsert(&self, res: &Resource, msg: &DynamicMessage) -> Result<WriteResult> {
+        self.run("upsert", self.next.upsert(res, msg), 1, |_| 0)
+            .await
+    }
     async fn delete(&self, res: &Resource, key: &str) -> Result<()> {
         self.run("delete", self.next.delete(res, key), 1, |_| 0)
             .await

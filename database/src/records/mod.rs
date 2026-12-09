@@ -31,11 +31,23 @@ mod convert;
 pub mod core;
 mod driver;
 mod kind;
+#[cfg(feature = "telemetry")]
 pub mod observe;
+/// Without the `telemetry` feature there is nothing to observe through: a provider's DB is
+/// returned as the backend built it.
+#[cfg(not(feature = "telemetry"))]
+pub(crate) mod observe {
+    use super::DB;
+
+    pub(crate) fn instrument_default(db: DB) -> DB {
+        db
+    }
+}
 mod provider;
 mod refuses;
 mod resource;
 mod typed;
+mod upsert;
 mod value;
 
 pub use bridge::{columns_to_message, key_of, message_to_columns, rows_to_messages};
@@ -46,4 +58,5 @@ pub use driver::{Driver, ListOptions, ListResult, WriteResult};
 pub use provider::{Capabilities, DB, Provider, ReleaseFn, check_database_name};
 pub use resource::{Column, ForeignKey, Generated, Kind, Resource};
 pub use typed::{Registry, Typed};
+pub use upsert::upsert_in_steps;
 pub use value::{Row, Value};

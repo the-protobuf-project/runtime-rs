@@ -1,5 +1,6 @@
 //! The records driver over one Tauri store: CRUD, schema and bulk, each run under the
-//! store's lock and, when durable, saved to disk before it returns.
+//! store's lock and then saved as the provider's [`Save`] policy says: before it returns,
+//! shortly after with other writes in one save, or not until the app saves.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -9,6 +10,7 @@ use tauri::Runtime;
 use tauri_plugin_store::Store;
 
 use super::keys::Keys;
+use super::save::Save;
 use crate::records::{Batcher, Driver, ListOptions, ListResult, Migrator, Resource, WriteResult};
 use crate::{Error, Result};
 
@@ -20,8 +22,10 @@ pub(super) struct Inner<R: Runtime> {
     pub(super) name: String,
     /// Serializes this store's writers: one lock per store, whichever database they select.
     pub(super) lock: Arc<tokio::sync::Mutex<()>>,
-    /// Saves after every write, so a successful write is on disk.
-    pub(super) durable: bool,
+    /// When a committed write reaches the file.
+    pub(super) save: Save,
+    /// Whether a coalesced save is already scheduled for this store.
+    pub(super) scheduled: Arc<AtomicBool>,
 }
 
 /// The records driver over a Tauri store, for one selected database. Build it with
@@ -55,9 +59,7 @@ impl<R: Runtime> TauriStoreDriver<R> {
         }
         let _held = self.inner.lock.lock().await;
         let out = op(&self.inner)?;
-        if self.inner.durable {
-            self.inner.save()?;
-        }
+        self.inner.committed()?;
         Ok(out)
     }
 
@@ -99,6 +101,11 @@ impl<R: Runtime> Driver for TauriStoreDriver<R> {
 
     async fn update(&self, res: &Resource, msg: &DynamicMessage) -> Result<WriteResult> {
         self.write(|s| s.update(res, msg)).await
+    }
+
+    /// The check and the write in one step under the store's lock, and one save.
+    async fn upsert(&self, res: &Resource, msg: &DynamicMessage) -> Result<WriteResult> {
+        self.write(|s| s.upsert(res, msg)).await
     }
 
     async fn delete(&self, res: &Resource, key: &str) -> Result<()> {

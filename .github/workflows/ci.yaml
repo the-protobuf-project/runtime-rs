@@ -381,7 +381,8 @@ jobs:
   # The Tauri store backend. On Linux, tauri-runtime links WebKitGTK and
   # GTK whatever Tauri's features, so this is the one job that installs
   # them; the lint and docs jobs above name the server backends rather
-  # than --all-features.
+  # than --all-features. It also builds the backend alone, default
+  # features off, and checks Arrow and OpenTelemetry stay out of it.
   # ------------------------------------------------------------------
   database-tauri-store:
     name: Database (Tauri store)
@@ -409,7 +410,13 @@ jobs:
         run: cargo doc -p tpp-database --no-deps --features tauri-store
 
       - name: Test (mock runtime)
-        run: cargo test -p tpp-database --features tauri-store-test --test tauri_store --lib
+        run: cargo test -p tpp-database --features tauri-store-test --test tauri_store --test repository_tauri --lib
+
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+
+      # As a desktop app builds it: default features off, so no Arrow and no OpenTelemetry.
+      - name: Tauri store alone (no default features)
+        run: just database-tauri-store-alone
 
   # ------------------------------------------------------------------
   # Single status gate that PRs can require before merge. Reading the

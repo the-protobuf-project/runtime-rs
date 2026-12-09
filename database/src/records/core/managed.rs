@@ -61,6 +61,21 @@ pub fn fill_managed(res: &Resource, cols: &mut Row, on_create: bool) {
     }
 }
 
+/// Whether an upsert that finds its record there writes `column` from the row it built for a
+/// create, `given` being the columns the caller's message carried. It keeps what is stored
+/// for the key, a create time that is not also an update time, and a generated key the
+/// caller left empty: those describe the record's creation, which already happened.
+pub fn overwrites_on_upsert(res: &Resource, column: &str, given: &Row) -> bool {
+    if column == res.pk_column {
+        return false;
+    }
+    match res.lookup_column(column) {
+        Some(c) if c.auto_create && !c.auto_update => false,
+        Some(c) if c.generated.is_some() => given.get(column).is_some_and(|v| !v.is_empty()),
+        _ => true,
+    }
+}
+
 /// Whether any column is filled by the driver.
 pub fn has_managed(res: &Resource) -> bool {
     res.columns.iter().any(|c| c.managed())

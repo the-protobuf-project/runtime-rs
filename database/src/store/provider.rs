@@ -61,6 +61,7 @@ pub struct DB {
     /// The selected database name.
     pub name: String,
     pub(crate) raw: Capabilities,
+    #[cfg(feature = "telemetry")]
     pub(crate) telemetry: telemetry::Telemetry,
 }
 
@@ -84,6 +85,7 @@ impl DB {
             backend,
             name: name.into(),
             raw,
+            #[cfg(feature = "telemetry")]
             telemetry: telemetry::Telemetry::default(),
         }
     }
