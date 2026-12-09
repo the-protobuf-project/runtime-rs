@@ -2,7 +2,7 @@
 //! for time series and Go's `store.Instrument` does for records.
 //!
 //! Each call is an operation of component `database` on the backend, a client span named
-//! `database.<operation>` (create, get, get_for_update, update, delete, list, count,
+//! `database.<operation>` (create, get, get_for_update, update, upsert, delete, list, count,
 //! exists, create_many, get_many, transaction, ensure_schema, drop_schema, has_schema,
 //! watch) with the shared `runtime.operation.*` metrics and `runtime.records.*` counts. A
 //! missing record is `not_found` and a taken key or a lost race `conflict`, neither of

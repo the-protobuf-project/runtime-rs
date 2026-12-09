@@ -1,6 +1,7 @@
-//! `create`, `update` and `update_output_only`: Go's `Create`, `Update` and
-//! `UpdateOutputOnly`. Each write mints a new etag; an update merges its mask onto the stored
-//! record and checks the caller's etag in the same transaction as the write.
+//! `create`, `update`, `update_output_only` and `upsert`: Go's `Create`, `Update` and
+//! `UpdateOutputOnly`, and AIP-134's `allow_missing`. Each write mints a new etag; an update
+//! merges its mask onto the stored record and checks the caller's etag in the same
+//! transaction as the write.
 
 use prost::Message;
 use prost_reflect::ReflectMessage;
@@ -8,8 +9,8 @@ use prost_reflect::ReflectMessage;
 use super::RecordsRepository;
 use super::atomic::atomic;
 use super::mask;
-use crate::Result;
 use crate::records::{core, key_of};
+use crate::{Error, Result};
 
 impl<M> RecordsRepository<M>
 where
@@ -36,6 +37,65 @@ where
         let created = self.db.create(&inner.res, &msg);
         let stored = core::supplying(cols, created).await?.message;
         let key = key_of(&inner.res, &stored)?;
+        inner.read(&self.db.get(&inner.res, &key).await?).await
+    }
+
+    /// `m` stored under its name whether or not a record is there, in one transaction: read the
+    /// record (locked where the provider locks rows); when it is there, write every mutable
+    /// field onto it as `update` with an empty mask does (its etag checked, `before_update`
+    /// run); when it is not, store `m` as `create` does (`before_create` run), through the
+    /// driver's own upsert, so a writer creating it in between is overwritten rather than
+    /// refused. An etag on `m` needs the record there: `NotFound` otherwise. The name is
+    /// required, as nothing can be found under a minted one. The result is read back after the
+    /// commit.
+    pub(super) async fn upsert_record(&self, m: &M) -> Result<M> {
+        let inner = self.inner.clone();
+        let input = m.transcode_to_dynamic();
+        let key = key_of(&inner.res, &input)?;
+        inner.named(&key)?;
+        let fields = mask::plan(&inner.res.message, &[], &inner.shape.mutable)?;
+        let key = atomic(&self.db, move |tx| {
+            let (inner, input, fields, key) =
+                (inner.clone(), input.clone(), fields.clone(), key.clone());
+            async move {
+                let want = inner.shape.etag_of(&input);
+                match tx.get_for_update(&inner.res, &key).await {
+                    Ok(stored) => {
+                        let stored = inner.as_read(stored);
+                        inner.shape.check(&stored, &want)?;
+                        let mut merged = stored.clone();
+                        mask::copy(&mut merged, &input, &fields);
+                        if let Some(h) = &inner.hooks.before_update {
+                            let next =
+                                h(inner.decode(&stored)?, inner.decode(&merged)?, Vec::new())
+                                    .await?;
+                            merged = next.transcode_to_dynamic();
+                        }
+                        inner.shape.mint(&mut merged);
+                        inner.names.as_stored(&mut merged);
+                        tx.update(&inner.res, &merged).await?;
+                        Ok(key)
+                    }
+                    Err(Error::NotFound) if !want.is_empty() => Err(Error::NotFound),
+                    Err(Error::NotFound) => {
+                        let mut m = inner.decode(&input)?;
+                        if let Some(h) = &inner.hooks.before_create {
+                            m = h(m).await?;
+                        }
+                        let mut msg = m.transcode_to_dynamic();
+                        let key = key_of(&inner.res, &msg)?;
+                        let (_, cols) = inner.names.create(inner.named(&key)?)?;
+                        inner.shape.mint(&mut msg);
+                        inner.names.as_stored(&mut msg);
+                        core::supplying(cols, tx.upsert(&inner.res, &msg)).await?;
+                        Ok(key)
+                    }
+                    Err(e) => Err(e),
+                }
+            }
+        })
+        .await?;
+        let inner = &self.inner;
         inner.read(&self.db.get(&inner.res, &key).await?).await
     }
 

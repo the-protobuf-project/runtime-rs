@@ -106,6 +106,12 @@ where
         Ok(out)
     }
 
+    async fn upsert(&self, m: &M) -> Result<M> {
+        let out = self.inner.upsert(m).await?;
+        self.after(&out).await?;
+        Ok(out)
+    }
+
     async fn delete(&self, name: &str, if_match: Option<&str>) -> Result<()> {
         self.inner.delete(name, if_match).await?;
         self.gone(name).await

@@ -22,6 +22,7 @@ mod typed;
 mod typed_stream;
 pub(crate) mod window;
 
+#[cfg(feature = "telemetry")]
 pub use crate::observe::instrument;
 pub use capabilities::{Batcher, Migrator, Release, Transactional, TxWork};
 pub(crate) use driver::page_size;

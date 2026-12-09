@@ -4,11 +4,11 @@
 use std::sync::Arc;
 
 use prost_reflect::DynamicMessage;
-use sea_query::{Alias, Asterisk, Expr, ExprTrait, Query, TableRef};
+use sea_query::{Alias, Asterisk, Expr, ExprTrait, OnConflict, Query, TableRef};
 use sea_query_sqlx::SqlxBinder;
 
 use super::engine::{Conn, Engine};
-use super::{query, values};
+use super::{Dialect, query, values};
 use crate::records::{
     self, Capabilities, DB, ListOptions, ListResult, Resource, Row, WriteResult, core,
 };
@@ -116,6 +116,43 @@ impl<E: Engine> records::Driver for SqlDriver<E> {
             return Err(Error::NotFound);
         }
         Ok(WriteResult::done(records::columns_to_message(res, &cols)?))
+    }
+
+    /// One `INSERT ... ON CONFLICT (key) DO UPDATE ... RETURNING *` on Postgres and SQLite, so
+    /// no writer lands between finding the record and writing it. MySQL's `ON DUPLICATE KEY`
+    /// fires on any unique key, which would overwrite another record holding a unique value,
+    /// so MySQL writes in steps ([`records::upsert_in_steps`]).
+    async fn upsert(&self, res: &Resource, msg: &DynamicMessage) -> Result<WriteResult> {
+        if E::DIALECT == Dialect::MySql {
+            return records::upsert_in_steps(self, res, msg).await;
+        }
+        let given = records::message_to_columns(res, msg)?;
+        let key = records::key_of(res, msg)?;
+        let mut cols = given.clone();
+        core::fill_managed(res, &mut cols, true);
+        let overwrite: Vec<Alias> = cols
+            .keys()
+            .filter(|c| core::overwrites_on_upsert(res, c, &given))
+            .map(Alias::new)
+            .collect();
+        let (names, vals): (Vec<_>, Vec<_>) = self.values(res, &cols)?.into_iter().unzip();
+        let mut on = OnConflict::column(Alias::new(&res.pk_column));
+        if overwrite.is_empty() {
+            on.do_nothing();
+        } else {
+            on.update_columns(overwrite);
+        }
+        let mut q = Query::insert();
+        q.into_table(self.table(res)).columns(names);
+        q.values(vals).map_err(|e| Error::Invalid(e.to_string()))?;
+        q.on_conflict(on).returning_all();
+        let rows = self.conn.fetch(self.sql(&q)).await?;
+        // What is stored: on a conflict, the create time and generated key the record kept.
+        match Self::decode(res, &rows)?.first() {
+            Some(row) => Ok(WriteResult::done(records::columns_to_message(res, row)?)),
+            // DO NOTHING returns no row: the record was there and nothing was to change.
+            None => Ok(WriteResult::done(self.read(res, &key, false).await?)),
+        }
     }
 
     async fn delete(&self, res: &Resource, key: &str) -> Result<()> {

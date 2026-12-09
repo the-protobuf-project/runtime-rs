@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use prost_reflect::DynamicMessage;
 
 use super::Resource;
-use crate::Result;
+use crate::{Error, Result};
 
 /// The CRUD contract over proto messages. Drivers return [`crate::Error::NotFound`] and
 /// [`crate::Error::AlreadyExists`] for those outcomes, so callers map them uniformly.
@@ -28,6 +28,18 @@ pub trait Driver: Send + Sync {
     }
     /// Overwrites the record identified by `msg`'s primary key; `NotFound` when there is none.
     async fn update(&self, res: &Resource, msg: &DynamicMessage) -> Result<WriteResult>;
+    /// Stores `msg` under its primary key whether or not a record is there: creates it when
+    /// missing, else overwrites it as [`update`](Self::update) does, keeping its create time
+    /// and any key the driver generated. `AlreadyExists` only when a unique value is held by
+    /// another record.
+    ///
+    /// Backends that can say it in one step override this: Postgres and SQLite
+    /// (`INSERT ... ON CONFLICT ... DO UPDATE`), D1 (the same in SQLite), MongoDB (an update
+    /// with `upsert`) and the Tauri store (one write under its lock). The default, which MySQL
+    /// and Redis use, is [`upsert_in_steps`].
+    async fn upsert(&self, res: &Resource, msg: &DynamicMessage) -> Result<WriteResult> {
+        upsert_in_steps(self, res, msg).await
+    }
     /// Removes the record under `key`; `NotFound` when there is none.
     async fn delete(&self, res: &Resource, key: &str) -> Result<()>;
     /// A page of records matching `opts`.
@@ -36,6 +48,28 @@ pub trait Driver: Send + Sync {
     async fn count(&self, res: &Resource, opts: &ListOptions) -> Result<i64>;
     /// Whether a record with `key` exists.
     async fn exists(&self, res: &Resource, key: &str) -> Result<bool>;
+}
+
+/// [`Driver::upsert`] in steps, for a backend that cannot write it in one: `update`, then
+/// `create` when there was nothing to update, then `update` again when a concurrent writer
+/// created the record in between. Each step is atomic on its own; a record deleted between the
+/// steps can come back. A create refused for a unique value another record holds stays
+/// `AlreadyExists`.
+pub async fn upsert_in_steps<D: Driver + ?Sized>(
+    driver: &D,
+    res: &Resource,
+    msg: &DynamicMessage,
+) -> Result<WriteResult> {
+    match driver.update(res, msg).await {
+        Err(Error::NotFound) => match driver.create(res, msg).await {
+            Err(Error::AlreadyExists) => match driver.update(res, msg).await {
+                Err(Error::NotFound) => Err(Error::AlreadyExists),
+                other => other,
+            },
+            other => other,
+        },
+        other => other,
+    }
 }
 
 /// Paging, ordering and filtering for `list` and `count`, shaped after AIP-132 rather than

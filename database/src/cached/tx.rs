@@ -146,6 +146,12 @@ impl records::Driver for Recorder {
         Ok(out)
     }
 
+    async fn upsert(&self, res: &Resource, msg: &DynamicMessage) -> Result<WriteResult> {
+        let out = self.next.upsert(res, msg).await?;
+        self.wrote(res, key_of(res, &out.message).or_else(|_| key_of(res, msg)));
+        Ok(out)
+    }
+
     async fn delete(&self, res: &Resource, key: &str) -> Result<()> {
         self.next.delete(res, key).await?;
         self.wrote(res, Ok(key.to_owned()));

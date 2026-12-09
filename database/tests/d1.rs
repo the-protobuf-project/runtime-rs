@@ -27,6 +27,12 @@ async fn setup() -> (DB, Resource) {
 }
 
 #[tokio::test]
+async fn d1_upsert_is_one_statement() {
+    let (db, res) = setup().await;
+    support::records::upsert(&db, &res).await;
+}
+
+#[tokio::test]
 async fn d1_round_trip_keeps_every_kind() {
     let (db, res) = setup().await;
     let mut want = book("dune", "Dune", 412);

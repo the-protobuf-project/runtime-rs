@@ -30,6 +30,21 @@ async fn open() -> DB {
 }
 
 #[tokio::test]
+async fn upsert() {
+    orm_scenarios::upsert(&open().await).await;
+}
+
+/// The record-contract upsert case every provider runs, on the `Book` fixture with audit
+/// times: the conflict keeps the stored create time.
+#[tokio::test]
+async fn upsert_keeps_the_create_time() {
+    let db = open().await;
+    let res = support::records::books();
+    db.schema.ensure_schema(&res).await.unwrap();
+    support::records::upsert(&db, &res).await;
+}
+
+#[tokio::test]
 async fn every_dialect() {
     orm_scenarios::every_dialect(&open().await).await;
 }

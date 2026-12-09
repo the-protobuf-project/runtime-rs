@@ -171,6 +171,10 @@ where
         self.update_record(m, paths, true).await
     }
 
+    async fn upsert(&self, m: &M) -> Result<M> {
+        self.upsert_record(m).await
+    }
+
     async fn delete(&self, name: &str, if_match: Option<&str>) -> Result<()> {
         self.delete_record(self.inner.named(name)?, if_match.unwrap_or_default())
             .await

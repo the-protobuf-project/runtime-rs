@@ -13,6 +13,11 @@ impl<E: Engine> SqlDriver<E> {
     /// Rows of a `SELECT *` as column maps keyed by the descriptor. Go's `fetch`.
     pub(super) async fn fetch(&self, res: &Resource, q: &SelectStatement) -> Result<Vec<Row>> {
         let rows = self.conn.fetch(self.sql(q)).await?;
+        Self::decode(res, &rows)
+    }
+
+    /// Rows as column maps keyed by the descriptor: a `SELECT *` or a `RETURNING *`.
+    pub(super) fn decode(res: &Resource, rows: &[E::Row]) -> Result<Vec<Row>> {
         rows.iter()
             .map(|row| {
                 let mut out = Row::new();

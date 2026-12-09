@@ -1,4 +1,5 @@
-//! The statements a write is built from: an insert from a message, and the key predicate.
+//! The statements a write is built from: an insert or an upsert from a message, and the key
+//! predicate.
 
 use prost_reflect::DynamicMessage;
 
@@ -33,6 +34,35 @@ pub(crate) fn insert(res: &Resource, msg: &DynamicMessage) -> Result<(Statement,
         placeholders(names.len())
     );
     Ok((Statement::new(text, args), cols))
+}
+
+/// The statement that stores `msg` whether or not its record is there, in one SQLite
+/// `INSERT ... ON CONFLICT (key) DO UPDATE`: on a conflict every column but those the
+/// record's creation decided ([`core::overwrites_on_upsert`]) takes the new value, a null
+/// one included. Returns the stored row.
+pub(crate) fn upsert(res: &Resource, msg: &DynamicMessage) -> Result<Statement> {
+    let given = records::message_to_columns(res, msg)?;
+    let (mut stmt, cols) = insert(res, msg)?;
+    // A null is left out of the insert, so it is written as NULL rather than read back from
+    // `excluded`, where a column default would stand in for it.
+    let sets: Vec<String> = cols
+        .iter()
+        .filter(|(c, _)| core::overwrites_on_upsert(res, c, &given))
+        .map(|(c, v)| match bind(v) {
+            Some(_) => format!("{} = excluded.{}", quote(c), quote(c)),
+            None => format!("{} = NULL", quote(c)),
+        })
+        .collect();
+    let action = match sets.is_empty() {
+        true => "NOTHING".to_owned(),
+        false => format!("UPDATE SET {}", sets.join(", ")),
+    };
+    stmt.sql = format!(
+        "{} ON CONFLICT ({}) DO {action} RETURNING *",
+        stmt.sql,
+        quote(&res.pk_column)
+    );
+    Ok(stmt)
 }
 
 pub(crate) fn by_key(res: &Resource) -> String {

@@ -76,8 +76,7 @@ impl<R: Runtime> Transactional for TauriStoreDriver<R> {
         let out = work(&db).await;
         open.store(false, Ordering::Release);
         match out {
-            Ok(()) if self.inner.durable => self.inner.save(),
-            Ok(()) => Ok(()),
+            Ok(()) => self.inner.committed(),
             Err(e) => {
                 self.inner.restore(before);
                 Err(e)

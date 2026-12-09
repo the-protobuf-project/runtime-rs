@@ -46,7 +46,7 @@ The first part of this guide covers records and the second covers time series.
 | Cloudflare D1 (`d1`) | `d1` | One table per resource in a D1 (SQLite) database, over its REST API | You serve from Cloudflare and want SQLite with a database per tenant |
 | Read-through cache (`cached`) | `cached` | In front of any provider above, in tpp-cache | Reads by key dominate and can tolerate a TTL's staleness |
 | InfluxDB 3 (`influxdb`) | `influxdb` (default) | InfluxDB tables of points | You store metrics and sensor readings and query them by time |
-| Arrow captures (`arrow`) | always on | Arrow IPC files on disk | You record time series locally, for replay or for pyarrow, polars or DuckDB |
+| Arrow captures (`arrow`) | `arrow` (default) | Arrow IPC files on disk | You record time series locally, for replay or for pyarrow, polars or DuckDB |
 
 What each records provider can do beyond create, get, update, delete, list, count and exists:
 
@@ -70,8 +70,9 @@ tpp-database = { git = "https://github.com/the-protobuf-project/runtime-rs", fea
 prost-reflect = "0.16"
 ```
 
-The default features build only the time-series contract with InfluxDB. Turn on
-each records provider you use, so a build links only the drivers it needs:
+The default features build the time-series contract with InfluxDB and Arrow, and
+telemetry. Turn on each records provider you use, so a build links only the drivers it
+needs:
 
 | Feature | Links | Notes |
 | --- | --- | --- |
@@ -82,6 +83,17 @@ each records provider you use, so a build links only the drivers it needs:
 | `cached` | tpp-cache | |
 | `d1` | tpp-network | Cloudflare's Rust SDK has no D1 endpoints, so this calls the REST API itself |
 | `influxdb` | `influxdb3-client` 0.3 (Arrow 59) | Default. Turn it off for an Arrow-only build that links one Arrow major (60) and no HTTP client |
+| `arrow` | `arrow-array`, `arrow-schema`, `arrow-ipc` 60 | Default. The Arrow capture store, `database::arrow` |
+| `telemetry` | tpp-telemetry (OpenTelemetry) | Default. `store::instrument`, `records::observe`, `buffered`, `mirror` and the ingest workers; `influxdb` and `arrow` turn it on |
+
+A records-only build turns the default features off, so it compiles no Arrow, no
+InfluxDB client and no OpenTelemetry. A desktop app keeping records in a Tauri store:
+
+```toml
+tpp-database = { git = "https://github.com/the-protobuf-project/runtime-rs", default-features = false, features = ["tauri-store"] }
+```
+
+Without `telemetry`, providers return their `DB` unobserved.
 
 ## The shape every provider shares
 
@@ -248,6 +260,11 @@ tauri::Builder::default()
 - **Autosave:** `open` turns the plugin's autosave off and saves after every write,
   so a write that returned is on disk. `.durable(false)` leaves saving to the
   plugin or to `db.close()`.
+- **Saving writes together:** the plugin writes the whole file on every save, so a
+  write costs as much as everything stored. `.save_after(delay)` returns each write
+  once it is in memory and saves once, `delay` after the first write since the last
+  save, for every write made by then. A crash within `delay` loses those writes;
+  `db.close()` saves at once. A transaction's writes still reach the file together.
 - **Your own store:** `TauriStoreProvider::new` takes a store you built. With its
   autosave on, a transaction's writes can reach the file before it commits.
 - **runtime-go has no counterpart,** since Tauri is Rust's.
@@ -302,6 +319,15 @@ let db = cached::wrap(&db, cached::from_aside(Arc::new(cache), ttl));   // still
 
 An `update` keeps the stored create time and refreshes the update time. It moves
 unique reservations only for the values that changed.
+
+An `upsert` stores a record whether or not its key is there: a create when it is
+missing, else an `update`, the create time and any generated key kept. A unique value
+another record holds is `AlreadyExists`. It is one step on Postgres and SQLite
+(`INSERT ... ON CONFLICT DO UPDATE`), D1 (the same), MongoDB (an update with
+`upsert`) and the Tauri store (one write under its lock). MySQL, whose
+`ON DUPLICATE KEY` fires on every unique key, and Redis write it in steps (update,
+then create when missing, then update again if a racing writer created it), each step
+atomic on its own.
 
 **Atomicity of one write:**
 - **SQL:** one statement.
@@ -515,6 +541,11 @@ stream ends after its first error; resume from the last token you saw.
   not coordinated.
 - Non-finite floats are stored as `"NaN"`, `"Infinity"` and `"-Infinity"`, and bytes
   as base64.
+- **Size.** Every save rewrites the whole file, so its cost grows with everything the
+  file holds, not with the record written: use `.save_after` for bursts. Bytes as
+  base64 are a third larger than the bytes. Changing either (one file per table, a
+  binary sidecar for large `bytes` columns) changes the file format, so it is left for
+  a release that can migrate files written today.
 
 **Cache**
 - Keys are the record key alone, as in Go, so resources sharing one cache database
@@ -560,6 +591,7 @@ books.purge(&book.name).await?;
 | `list`, `count` | `ListInput` as `ListOptions`; page tokens are the provider's. Soft-deleted records are left out unless `show_deleted`, and `parent` keeps one parent's records |
 | `update(m, paths)` | Merges the masked fields of `m` onto the stored record and mints an etag (below) |
 | `update_output_only(m, paths)` | The same for output-only fields, which `update` ignores; `paths` is required |
+| `upsert(m)` | AIP-134 `allow_missing`: creates `m` when its name is missing, else writes every mutable field as `update(m, [])` does, in one transaction. Needs a name; an etag on `m` needs the record there |
 | `delete(name, if_match)` | Soft delete, or a removal without a `delete_time` rule |
 | `undelete(name, if_match)` | Clears the soft-delete times; `AlreadyExists` on a live record |
 | `purge(name)` | Removes the record, deleted or not |
@@ -714,7 +746,8 @@ disposable database, and the [capture example](examples/capture/README.md) recor
 
 `with_telemetry(signals)` on a provider, or `store::instrument(db, signals)`, reports
 every capability call. It reports no names, keys, filters or raw errors, and is a
-no-op by default. See [runtime telemetry](../telemetry/README.md).
+no-op by default. It needs the `telemetry` feature, on by default. See
+[runtime telemetry](../telemetry/README.md).
 
 ## Testing
 
@@ -724,6 +757,7 @@ cargo test -p tpp-database --features orm                     # SQLite, in proce
 cargo test -p tpp-database --features tauri-store-test --test tauri_store   # Tauri's mock runtime
 cargo test -p tpp-database --features orm --test repository_sqlite          # repositories, in process
 cargo test -p tpp-database --features tauri-store-test --test repository_tauri
+just database-tauri-store-alone   # the Tauri store without default features: no Arrow, no OpenTelemetry
 ```
 
 The live suites need a server. Each has its own Compose file on a high port, so they

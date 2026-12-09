@@ -109,7 +109,9 @@ async fn run(tx: &mut sqlx::SqliteConnection, s: &Stmt) -> sqlx::Result<Json> {
     for p in &s.params {
         q = q.bind(p.clone());
     }
-    if !s.sql.trim_start().to_uppercase().starts_with("SELECT") {
+    let upper = s.sql.trim_start().to_uppercase();
+    // D1 returns rows for a SELECT and for a write with RETURNING, as an upsert has.
+    if !upper.starts_with("SELECT") && !upper.contains(" RETURNING ") {
         let done = q.execute(&mut *tx).await?;
         return Ok(
             json!({"success": true, "results": [], "meta": {"changes": done.rows_affected()}}),

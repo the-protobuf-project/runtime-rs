@@ -49,12 +49,20 @@
 //! the whole of AIP-160; see [`records::core::filter`].
 
 #![warn(missing_docs)]
+// The time-series contract's shared helpers (filters, reductions, paging) serve the Arrow and
+// InfluxDB backends; a build without them, such as a Tauri-store-only one, leaves them unused.
+#![cfg_attr(
+    not(all(feature = "arrow", feature = "influxdb", feature = "telemetry")),
+    allow(dead_code, unused_imports)
+)]
 
 // Lets the mongodb unit tests include the integration fixtures, which name the crate.
 #[cfg(all(test, feature = "mongodb"))]
 extern crate self as database;
 
+#[cfg(feature = "arrow")]
 pub mod arrow;
+#[cfg(feature = "telemetry")]
 mod buffered;
 #[cfg(feature = "cached")]
 pub mod cached;
@@ -63,10 +71,13 @@ mod collection;
 pub mod d1;
 #[cfg(feature = "influxdb")]
 pub mod influxdb;
+#[cfg(feature = "telemetry")]
 pub mod ingest;
+#[cfg(feature = "telemetry")]
 mod mirror;
 #[cfg(feature = "mongodb")]
 pub mod mongodb;
+#[cfg(feature = "telemetry")]
 mod observe;
 #[cfg(any(
     feature = "orm-postgres",
@@ -82,16 +93,22 @@ pub mod seriesx;
 pub mod store;
 #[cfg(feature = "tauri-store")]
 pub mod tauri_store;
+#[cfg(feature = "telemetry")]
 mod typed_ingest;
 
+#[cfg(feature = "telemetry")]
 pub use buffered::buffered;
 pub use collection::collection;
+#[cfg(feature = "telemetry")]
 pub use ingest::{BatchWriter, IngestConfig};
+#[cfg(feature = "telemetry")]
 pub use mirror::mirror;
 pub use store::{DB, Error, Provider, Result};
 /// The signals [`store::instrument`] and the ingest workers report through, so a caller
 /// configures them without naming the telemetry crate.
+#[cfg(feature = "telemetry")]
 pub use telemetry::Telemetry;
+#[cfg(feature = "telemetry")]
 pub use typed_ingest::TypedBatchWriter;
 
 /// The README's Rust snippets, compiled as doctests so the guide cannot drift from the API.

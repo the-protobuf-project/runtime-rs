@@ -35,6 +35,14 @@ async fn crud() {
     teardown(&db, &res).await;
 }
 
+/// Redis has no upsert of its own: it writes in steps, each one script.
+#[tokio::test]
+async fn upsert() {
+    let (db, res) = setup().await;
+    crate::records::upsert(&db, &res).await;
+    teardown(&db, &res).await;
+}
+
 /// Why records are proto bytes: bytes that are not UTF-8, and a `uint64` past 2^53.
 #[tokio::test]
 async fn values_survive_the_round_trip() {

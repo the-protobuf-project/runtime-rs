@@ -56,6 +56,39 @@ impl Driver for MongoDriver {
         Ok(WriteResult::done(columns_to_message(res, &cols)?))
     }
 
+    /// One `update_one` with `upsert`: `$set` writes every column as `update` would, and
+    /// `$setOnInsert` the ones only a create writes (the create time, a generated key), so
+    /// the server decides whether the document was there and no writer lands in between.
+    async fn upsert(&self, res: &Resource, msg: &DynamicMessage) -> Result<WriteResult> {
+        let coll = self.collection(res)?;
+        let key = key_of(res, msg)?;
+        let given = message_to_columns(res, msg)?;
+        let mut cols = given.clone();
+        core::fill_managed(res, &mut cols, true);
+        let mut set = to_document(res, &cols)?;
+        set.remove("_id");
+        let mut on_insert = bson::Document::new();
+        for col in cols.keys() {
+            if col != &res.pk_column
+                && !core::overwrites_on_upsert(res, col, &given)
+                && let Some(v) = set.remove(col)
+            {
+                on_insert.insert(col.clone(), v);
+            }
+        }
+        let mut update = doc! { "$set": set };
+        if !on_insert.is_empty() {
+            update.insert("$setOnInsert", on_insert);
+        }
+        exec!(
+            self,
+            coll.update_one(doc! { "_id": key_bson(res, &key) }, update)
+                .upsert(true)
+        )
+        .map_err(|e| write(format!("cannot upsert {key}"), e))?;
+        Ok(WriteResult::done(self.get(res, &key).await?))
+    }
+
     async fn delete(&self, res: &Resource, key: &str) -> Result<()> {
         let coll = self.collection(res)?;
         let deleted = exec!(self, coll.delete_one(doc! { "_id": key_bson(res, key) }))

@@ -30,12 +30,14 @@ mod support {
     pub mod records;
 }
 
+use std::panic::AssertUnwindSafe;
 use std::time::Duration;
 
 use database::Error;
 use database::orm::sqlx::{self, AssertSqlSafe, MySqlPool, PgPool};
 use database::orm::{Dialect, OrmProvider, Pool};
 use database::records::{DB, Provider};
+use futures::FutureExt;
 use support::orm::new_book;
 use support::{orm_edges, orm_scenarios, orm_tx};
 
@@ -115,6 +117,7 @@ on_every_engine! {
         let (a, b) = (p.set_database("tenant_a").await.unwrap(), p.set_database("tenant_b").await.unwrap());
         orm_scenarios::tenants(&a, &b).await;
     };
+    upsert => |d| async move { orm_scenarios::upsert(&open(d).await).await };
     an_unchanged_update_still_finds_its_row => |d| async move {
         // MySQL counts changed rows unless the client asks for found ones; a no-op update
         // must not read as a missing record.
@@ -140,4 +143,21 @@ on_every_engine! {
         assert!(matches!(&err, Error::Backend { backend: "orm", .. }), "{err}");
         assert!(err.to_string().contains("not reachable"), "{err}");
     };
+}
+
+/// The record-contract upsert case on Postgres, over the `Book` fixture with audit times
+/// (its column types are Postgres's): `ON CONFLICT` keeps the stored create time.
+#[tokio::test]
+async fn postgres_upsert_keeps_the_create_time() {
+    let db = open(Dialect::Postgres).await;
+    let mut res = support::records::books();
+    res.table = format!("books_upsert_{}", std::process::id());
+    db.schema.ensure_schema(&res).await.unwrap();
+    let ran = AssertUnwindSafe(support::records::upsert(&db, &res))
+        .catch_unwind()
+        .await;
+    db.schema.drop_schema(&res).await.unwrap();
+    if let Err(panic) = ran {
+        std::panic::resume_unwind(panic);
+    }
 }

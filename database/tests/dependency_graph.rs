@@ -36,7 +36,7 @@ fn the_advisories_under_parquet_are_not_reachable() {
 
 #[test]
 fn a_capture_only_build_has_one_arrow_and_no_http_client() {
-    let tree = packages(&["--no-default-features"]);
+    let tree = packages(&["--no-default-features", "--features", "arrow"]);
     assert!(
         tree.contains("arrow-array v60"),
         "the tree was read: {tree}"
@@ -46,6 +46,32 @@ fn a_capture_only_build_has_one_arrow_and_no_http_client() {
         "influxdb3-client",
         "reqwest v",
         "rustls v",
+    ] {
+        assert!(!tree.contains(absent), "{absent} is in the graph:\n{tree}");
+    }
+}
+
+#[test]
+fn a_tauri_store_build_links_no_arrow_and_no_opentelemetry() {
+    let tree = packages(&[
+        "--no-default-features",
+        "--features",
+        "tauri-store",
+        "--target",
+        "all",
+    ]);
+    assert!(
+        tree.contains("tauri-plugin-store v"),
+        "the tree was read: {tree}"
+    );
+    // tiny-keccak (CC0-1.0) came with Arrow's hashing, through const-random.
+    for absent in [
+        "arrow-",
+        "opentelemetry",
+        "tracing-opentelemetry",
+        "tpp-telemetry",
+        "tiny-keccak",
+        "influxdb3-client",
     ] {
         assert!(!tree.contains(absent), "{absent} is in the graph:\n{tree}");
     }

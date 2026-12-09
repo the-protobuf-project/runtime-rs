@@ -1,8 +1,10 @@
 //! The records driver over one Tauri store: CRUD, schema and bulk, each run under the
-//! store's lock and, when durable, saved to disk before it returns.
+//! store's lock and then saved as the provider's [`Save`] policy says: before it returns,
+//! shortly after with other writes in one save, or not until the app saves.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use prost_reflect::DynamicMessage;
 use tauri::Runtime;
@@ -20,8 +22,21 @@ pub(super) struct Inner<R: Runtime> {
     pub(super) name: String,
     /// Serializes this store's writers: one lock per store, whichever database they select.
     pub(super) lock: Arc<tokio::sync::Mutex<()>>,
-    /// Saves after every write, so a successful write is on disk.
-    pub(super) durable: bool,
+    /// When a committed write reaches the file.
+    pub(super) save: Save,
+    /// Whether a coalesced save is already scheduled for this store.
+    pub(super) scheduled: Arc<AtomicBool>,
+}
+
+/// When a committed write is saved to the store's file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Save {
+    /// Before the write returns.
+    EachWrite,
+    /// Once, this long after the first write since the last save, for every write until then.
+    Coalesced(Duration),
+    /// Not by the driver: the plugin's autosave, an explicit save, or `DB::close`.
+    Manual,
 }
 
 /// The records driver over a Tauri store, for one selected database. Build it with
@@ -55,9 +70,7 @@ impl<R: Runtime> TauriStoreDriver<R> {
         }
         let _held = self.inner.lock.lock().await;
         let out = op(&self.inner)?;
-        if self.inner.durable {
-            self.inner.save()?;
-        }
+        self.inner.committed()?;
         Ok(out)
     }
 
@@ -81,6 +94,35 @@ impl<R: Runtime> Inner<R> {
             source: Box::new(e),
         })
     }
+
+    /// What follows a committed write, under the store's lock: a save now, a save scheduled
+    /// for later that every write until then shares, or nothing.
+    pub(super) fn committed(self: &Arc<Self>) -> Result<()> {
+        match self.save {
+            Save::EachWrite => self.save(),
+            Save::Coalesced(delay) => {
+                self.schedule(delay);
+                Ok(())
+            }
+            Save::Manual => Ok(()),
+        }
+    }
+
+    /// Saves `delay` from now unless a save is already scheduled, which will carry this write
+    /// too: it takes the lock this write holds, so it saves after it. A failed save is not
+    /// reported here; the next write schedules another, and `DB::close` saves at once.
+    fn schedule(self: &Arc<Self>, delay: Duration) {
+        if self.scheduled.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let inner = self.clone();
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(delay).await;
+            let _held = inner.lock.lock().await;
+            inner.scheduled.store(false, Ordering::Release);
+            let _ = inner.save();
+        });
+    }
 }
 
 #[async_trait::async_trait]
@@ -99,6 +141,11 @@ impl<R: Runtime> Driver for TauriStoreDriver<R> {
 
     async fn update(&self, res: &Resource, msg: &DynamicMessage) -> Result<WriteResult> {
         self.write(|s| s.update(res, msg)).await
+    }
+
+    /// The check and the write in one step under the store's lock, and one save.
+    async fn upsert(&self, res: &Resource, msg: &DynamicMessage) -> Result<WriteResult> {
+        self.write(|s| s.upsert(res, msg)).await
     }
 
     async fn delete(&self, res: &Resource, key: &str) -> Result<()> {
