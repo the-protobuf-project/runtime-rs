@@ -47,14 +47,16 @@ mod provider;
 mod refuses;
 mod resource;
 mod typed;
+mod upsert;
 mod value;
 
 pub use bridge::{columns_to_message, key_of, message_to_columns, rows_to_messages};
 pub use capabilities::{
     Batcher, Change, ChangeKind, Migrator, Transactional, TxWork, WatchOptions, Watcher,
 };
-pub use driver::{Driver, ListOptions, ListResult, WriteResult, upsert_in_steps};
+pub use driver::{Driver, ListOptions, ListResult, WriteResult};
 pub use provider::{Capabilities, DB, Provider, ReleaseFn, check_database_name};
 pub use resource::{Column, ForeignKey, Generated, Kind, Resource};
 pub use typed::{Registry, Typed};
+pub use upsert::upsert_in_steps;
 pub use value::{Row, Value};

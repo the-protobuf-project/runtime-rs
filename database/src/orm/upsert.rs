@@ -7,7 +7,7 @@ use sea_query::{Alias, OnConflict, Query};
 use super::Dialect;
 use super::driver::SqlDriver;
 use super::engine::Engine;
-use crate::records::{self, Resource, WriteResult, core};
+use crate::records::{self, Resource, Value, WriteResult, core};
 use crate::{Error, Result};
 
 impl<E: Engine> SqlDriver<E> {
@@ -24,9 +24,13 @@ impl<E: Engine> SqlDriver<E> {
             return records::upsert_in_steps(self, res, msg).await;
         }
         let given = records::message_to_columns(res, msg)?;
-        let key = records::key_of(res, msg)?;
         let mut cols = given.clone();
         core::fill_managed(res, &mut cols, true);
+        // From the filled row: a generated key the message left empty is in it now.
+        let key = cols
+            .get(&res.pk_column)
+            .map(Value::key_string)
+            .unwrap_or_default();
         let overwrite: Vec<Alias> = cols
             .keys()
             .filter(|c| core::overwrites_on_upsert(res, c, &given))

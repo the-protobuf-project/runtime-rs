@@ -1,12 +1,13 @@
 //! [`Driver`] over MongoDB: CRUD on one collection per resource, keyed by `_id`. Go's
 //! `Create`..`List` in `mongodb/driver.go`.
 
+use bson::Bson;
 use bson::doc;
-use mongodb::options::FindOptions;
+use mongodb::options::{FindOptions, ReturnDocument};
 use prost_reflect::DynamicMessage;
 
 use super::MongoDriver;
-use super::codec::{from_document, key_bson, to_document};
+use super::codec::{from_document, key_bson, key_string, to_document};
 use super::driver::exec;
 use super::error::{backend, write};
 use super::filter::{parse_filter, sort_of};
@@ -61,12 +62,13 @@ impl Driver for MongoDriver {
     /// the server decides whether the document was there and no writer lands in between.
     async fn upsert(&self, res: &Resource, msg: &DynamicMessage) -> Result<WriteResult> {
         let coll = self.collection(res)?;
-        let key = key_of(res, msg)?;
         let given = message_to_columns(res, msg)?;
         let mut cols = given.clone();
         core::fill_managed(res, &mut cols, true);
         let mut set = to_document(res, &cols)?;
-        set.remove("_id");
+        // The filled row's key: a generated one the message left empty is in it now.
+        let id = set.remove("_id").unwrap_or(Bson::Null);
+        let key = key_string(&id);
         let mut on_insert = bson::Document::new();
         for col in cols.keys() {
             if col != &res.pk_column
@@ -80,13 +82,27 @@ impl Driver for MongoDriver {
         if !on_insert.is_empty() {
             update.insert("$setOnInsert", on_insert);
         }
-        exec!(
-            self,
-            coll.update_one(doc! { "_id": key_bson(res, &key) }, update)
-                .upsert(true)
-        )
-        .map_err(|e| write(format!("cannot upsert {key}"), e))?;
-        Ok(WriteResult::done(self.get(res, &key).await?))
+        // Two upserts inserting one missing `_id` at once: the loser's duplicate key is the
+        // winner's document, which a second try updates.
+        let mut retried = false;
+        let stored = loop {
+            let filter = doc! { "_id": id.clone() };
+            let found = exec!(
+                self,
+                coll.find_one_and_update(filter, update.clone())
+                    .upsert(true)
+                    .return_document(ReturnDocument::After)
+            )
+            .map_err(|e| write(format!("cannot upsert {key}"), e));
+            match found {
+                Err(Error::AlreadyExists) if !retried => retried = true,
+                other => break other?,
+            }
+        };
+        Ok(WriteResult::done(from_document(
+            res,
+            stored.ok_or(Error::NotFound)?,
+        )?))
     }
 
     async fn delete(&self, res: &Resource, key: &str) -> Result<()> {

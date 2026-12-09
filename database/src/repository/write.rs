@@ -4,7 +4,7 @@
 //! transaction as the write.
 
 use prost::Message;
-use prost_reflect::ReflectMessage;
+use prost_reflect::{DynamicMessage, ReflectMessage};
 
 use super::RecordsRepository;
 use super::atomic::atomic;
@@ -43,18 +43,30 @@ where
     /// `m` stored under its name whether or not a record is there, in one transaction: read the
     /// record (locked where the provider locks rows); when it is there, write every mutable
     /// field onto it as `update` with an empty mask does (its etag checked, `before_update`
-    /// run); when it is not, store `m` as `create` does (`before_create` run), through the
-    /// driver's own upsert, so a writer creating it in between is overwritten rather than
-    /// refused. An etag on `m` needs the record there: `NotFound` otherwise. The name is
-    /// required, as nothing can be found under a minted one. The result is read back after the
-    /// commit.
+    /// run); when it is not, create it as `create` does (`before_create` run). A writer
+    /// creating it in between fails that create with `AlreadyExists`, and the upsert runs once
+    /// more, finding the record. An etag on `m` needs the record there: `NotFound` otherwise.
+    /// The name is required, as nothing can be found under a minted one. The result is read
+    /// back after the commit.
     pub(super) async fn upsert_record(&self, m: &M) -> Result<M> {
-        let inner = self.inner.clone();
         let input = m.transcode_to_dynamic();
-        let key = key_of(&inner.res, &input)?;
-        inner.named(&key)?;
+        let key = key_of(&self.inner.res, &input)?;
+        self.inner.named(&key)?;
+        let key = match self.upsert_once(&input, &key).await {
+            // Created by another writer since the read: it is there now, so this is an update.
+            Err(Error::AlreadyExists) => self.upsert_once(&input, &key).await?,
+            other => other?,
+        };
+        let inner = &self.inner;
+        inner.read(&self.db.get(&inner.res, &key).await?).await
+    }
+
+    /// One attempt of [`upsert_record`](Self::upsert_record): the key it stored under.
+    async fn upsert_once(&self, input: &DynamicMessage, key: &str) -> Result<String> {
+        let inner = self.inner.clone();
         let fields = mask::plan(&inner.res.message, &[], &inner.shape.mutable)?;
-        let key = atomic(&self.db, move |tx| {
+        let (input, key) = (input.clone(), key.to_owned());
+        atomic(&self.db, move |tx| {
             let (inner, input, fields, key) =
                 (inner.clone(), input.clone(), fields.clone(), key.clone());
             async move {
@@ -87,16 +99,14 @@ where
                         let (_, cols) = inner.names.create(inner.named(&key)?)?;
                         inner.shape.mint(&mut msg);
                         inner.names.as_stored(&mut msg);
-                        core::supplying(cols, tx.upsert(&inner.res, &msg)).await?;
+                        core::supplying(cols, tx.create(&inner.res, &msg)).await?;
                         Ok(key)
                     }
                     Err(e) => Err(e),
                 }
             }
         })
-        .await?;
-        let inner = &self.inner;
-        inner.read(&self.db.get(&inner.res, &key).await?).await
+        .await
     }
 
     /// The masked write onto the stored record, in one transaction: read it (locked where the

@@ -159,8 +159,8 @@ where
     /// with an empty mask does, keeping the create time. `m`'s etag, when set, guards the
     /// write as in `update`.
     ///
-    /// [`RecordsRepository`] checks and writes in one transaction, through the driver's
-    /// [`upsert`](crate::records::Driver::upsert), and needs `m` named. This default, for
+    /// [`RecordsRepository`] checks and writes in one transaction, and needs `m` named; a
+    /// record another writer creates in between is then updated, not overwritten. This default, for
     /// other implementations, runs `update`, then `create` on `NotFound`, then `update`
     /// again on `AlreadyExists`, when a concurrent writer created the record in between.
     async fn upsert(&self, m: &M) -> Result<M> {

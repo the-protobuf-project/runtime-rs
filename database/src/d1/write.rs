@@ -39,8 +39,8 @@ pub(crate) fn insert(res: &Resource, msg: &DynamicMessage) -> Result<(Statement,
 /// The statement that stores `msg` whether or not its record is there, in one SQLite
 /// `INSERT ... ON CONFLICT (key) DO UPDATE`: on a conflict every column but those the
 /// record's creation decided ([`core::overwrites_on_upsert`]) takes the new value, a null
-/// one included. Returns the stored row.
-pub(crate) fn upsert(res: &Resource, msg: &DynamicMessage) -> Result<Statement> {
+/// one included. Returns the stored row, and the key it is under.
+pub(crate) fn upsert(res: &Resource, msg: &DynamicMessage) -> Result<(Statement, String)> {
     let given = records::message_to_columns(res, msg)?;
     let (mut stmt, cols) = insert(res, msg)?;
     // A null is left out of the insert, so it is written as NULL rather than read back from
@@ -62,7 +62,11 @@ pub(crate) fn upsert(res: &Resource, msg: &DynamicMessage) -> Result<Statement> 
         stmt.sql,
         quote(&res.pk_column)
     );
-    Ok(stmt)
+    let key = cols
+        .get(&res.pk_column)
+        .map(records::Value::key_string)
+        .unwrap_or_default();
+    Ok((stmt, key))
 }
 
 pub(crate) fn by_key(res: &Resource) -> String {

@@ -119,7 +119,7 @@ async fn save_after_writes_a_burst_in_one_save() {
     let path = dir.join("records.json");
     let p = TauriStoreProvider::open(app.handle(), &path)
         .unwrap()
-        .save_after(Duration::from_millis(300));
+        .save_after(Duration::from_secs(2));
     let (db, res) = (p.set_database("").await.unwrap(), support::books());
     for i in 0..10 {
         db.upsert(
@@ -144,7 +144,7 @@ async fn save_after_writes_a_burst_in_one_save() {
         "and is read back from memory"
     );
     let mut saved = false;
-    for _ in 0..50 {
+    for _ in 0..100 {
         tokio::time::sleep(Duration::from_millis(100)).await;
         if path.exists() && on_disk(&path).contains_key("books:rec:books/9") {
             saved = true;

@@ -125,8 +125,8 @@ impl records::Driver for D1Driver {
     /// One SQLite `INSERT ... ON CONFLICT (key) DO UPDATE ... RETURNING *`, so no writer lands
     /// between finding the record and writing it.
     async fn upsert(&self, res: &Resource, msg: &DynamicMessage) -> Result<WriteResult> {
-        let key = records::key_of(res, msg)?;
-        let rows = self.select(res, upsert(res, msg)?).await?;
+        let (stmt, key) = upsert(res, msg)?;
+        let rows = self.select(res, stmt).await?;
         match rows.first() {
             Some(row) => Ok(WriteResult::done(records::columns_to_message(res, row)?)),
             // DO NOTHING returns no row: the record was there and nothing was to change.

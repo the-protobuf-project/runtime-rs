@@ -61,8 +61,14 @@ impl<R: Runtime> Transactional for TauriStoreDriver<R> {
             });
         }
         let _held = self.inner.lock.clone().lock_owned().await;
-        let before = self.inner.snapshot();
         let open = Arc::new(AtomicBool::new(true));
+        // Dropped before the lock: a cancelled run puts the keys back and ends the bound
+        // driver, so no later save carries half of it.
+        let mut undo = Undo {
+            inner: &self.inner,
+            open: open.clone(),
+            before: Some(self.inner.snapshot()),
+        };
         let bound = Arc::new(TauriStoreDriver {
             inner: self.inner.clone(),
             tx: Some(open.clone()),
@@ -76,11 +82,28 @@ impl<R: Runtime> Transactional for TauriStoreDriver<R> {
         let out = work(&db).await;
         open.store(false, Ordering::Release);
         match out {
-            Ok(()) => self.inner.committed(),
-            Err(e) => {
-                self.inner.restore(before);
-                Err(e)
+            Ok(()) => {
+                undo.before = None;
+                self.inner.committed()
             }
+            Err(e) => Err(e),
+        }
+    }
+}
+
+/// Puts the selected database back unless the transaction committed, and ends the driver
+/// bound to it, whether `run` returned or was dropped.
+struct Undo<'a, R: Runtime> {
+    inner: &'a Arc<Inner<R>>,
+    open: Arc<AtomicBool>,
+    before: Option<Snapshot>,
+}
+
+impl<R: Runtime> Drop for Undo<'_, R> {
+    fn drop(&mut self) {
+        self.open.store(false, Ordering::Release);
+        if let Some(before) = self.before.take() {
+            self.inner.restore(before);
         }
     }
 }
