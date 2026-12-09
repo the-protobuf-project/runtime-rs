@@ -13,6 +13,8 @@ mod support {
     pub mod orm_scenarios;
     #[path = "orm_tx.rs"]
     pub mod orm_tx;
+    #[path = "orm_upsert.rs"]
+    pub mod orm_upsert;
     #[path = "records.rs"]
     pub mod records;
 }
@@ -20,7 +22,7 @@ mod support {
 use database::orm::{Dialect, OrmProvider};
 use database::records::{DB, Provider};
 use support::orm::sqlite;
-use support::{orm_edges, orm_scenarios, orm_tx};
+use support::{orm_edges, orm_scenarios, orm_tx, orm_upsert};
 
 async fn open() -> DB {
     OrmProvider::new(sqlite().await)
@@ -31,7 +33,7 @@ async fn open() -> DB {
 
 #[tokio::test]
 async fn upsert() {
-    orm_scenarios::upsert(&open().await).await;
+    orm_upsert::upsert(&open().await).await;
 }
 
 /// The record-contract upsert case every provider runs, on the `Book` fixture with audit

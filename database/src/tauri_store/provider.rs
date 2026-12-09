@@ -9,8 +9,9 @@ use tauri::{AppHandle, Runtime};
 use tauri_plugin_store::{Store, StoreBuilder};
 
 use super::TauriStoreDriver;
-use super::driver::{Inner, Save};
+use super::driver::Inner;
 use super::keys::Keys;
+use super::save::Save;
 use crate::records::{Capabilities, DB, Provider, ReleaseFn, check_database_name};
 use crate::{Error, Result};
 

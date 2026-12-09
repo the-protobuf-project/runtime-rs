@@ -41,6 +41,7 @@ mod keys;
 mod list;
 mod ops;
 mod provider;
+mod save;
 mod tx;
 
 pub use driver::TauriStoreDriver;

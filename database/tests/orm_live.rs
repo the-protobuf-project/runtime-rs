@@ -26,6 +26,8 @@ mod support {
     pub mod orm_scenarios;
     #[path = "orm_tx.rs"]
     pub mod orm_tx;
+    #[path = "orm_upsert.rs"]
+    pub mod orm_upsert;
     #[path = "records.rs"]
     pub mod records;
 }
@@ -39,7 +41,7 @@ use database::orm::{Dialect, OrmProvider, Pool};
 use database::records::{DB, Provider};
 use futures::FutureExt;
 use support::orm::new_book;
-use support::{orm_edges, orm_scenarios, orm_tx};
+use support::{orm_edges, orm_scenarios, orm_tx, orm_upsert};
 
 fn address(var: &str, default: &str) -> String {
     std::env::var(var).unwrap_or_else(|_| default.to_owned())
@@ -117,7 +119,7 @@ on_every_engine! {
         let (a, b) = (p.set_database("tenant_a").await.unwrap(), p.set_database("tenant_b").await.unwrap());
         orm_scenarios::tenants(&a, &b).await;
     };
-    upsert => |d| async move { orm_scenarios::upsert(&open(d).await).await };
+    upsert => |d| async move { orm_upsert::upsert(&open(d).await).await };
     an_unchanged_update_still_finds_its_row => |d| async move {
         // MySQL counts changed rows unless the client asks for found ones; a no-op update
         // must not read as a missing record.

@@ -14,6 +14,9 @@ and cancellation behavior must be controllable.
 | `observability.rs` | In-memory SDK providers and exported-signal inspection |
 | `observation_ingest.rs` | Producer/batch span links and queue-depth release assertions |
 | `records.rs` | The `Book` descriptor and resource the record-store tests share |
+| `upsert.rs` | The `Driver::upsert` case every records provider runs, through `records.rs` |
+| `orm_upsert.rs` | `Driver::upsert` on each SQL engine: one statement on Postgres and SQLite, steps on MySQL |
+| `repo_upsert.rs` | `Repository::upsert` (AIP-134 `allow_missing`) cases in the repository suite |
 | `memory_records.rs` | In-memory records driver counting and holding `get`s, with bulk writes and a direct transaction |
 | `memory_cache.rs` | tpp-cache's Aside over its in-memory driver, and a cache refusing every load |
 
