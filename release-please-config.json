@@ -33,6 +33,9 @@
     },
     "telemetry": {
       "component": "telemetry"
+    },
+    "transcode": {
+      "component": "transcode"
     }
   }
 }

@@ -76,6 +76,11 @@ jobs:
       - name: Test
         run: cargo test -p ${{ matrix.crate }}
 
+      # WebSocket is a feature, so the step above leaves it out.
+      - name: Test (transcode, every feature)
+        if: matrix.crate == 'tpp-transcode'
+        run: cargo test -p tpp-transcode --all-features
+
   # ------------------------------------------------------------------
   # The crates also have to work together: per-crate jobs resolve
   # features independently, so this catches breakage that only appears

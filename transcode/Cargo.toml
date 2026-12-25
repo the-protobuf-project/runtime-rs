@@ -1,0 +1,113 @@
+# The Rust runtime: an AIP-native HTTP/JSON surface over a gRPC service.
+#
+# Executes a route table compiled by protoc-gen-transcode. Parses no protobuf, reads
+# no descriptors, and interprets no path templates.
+
+[package]
+name = "tpp-transcode"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Serves a gRPC service as REST and WebSocket, from a route table compiled by protoc-gen-transcode"
+repository = "https://github.com/the-protobuf-project/runtime-rs"
+readme = "README.md"
+keywords = ["grpc", "http", "rest", "websocket", "aip"]
+categories = ["network-programming", "web-programming::http-server", "asynchronous"]
+
+# Consumed by tools/docgen to build the README's "Go source" column.
+[package.metadata.docgen]
+go-source = "runtime-go/transcode"
+use-for = "Serve a gRPC service as REST and WebSocket"
+
+[lib]
+name = "transcode"
+
+[lints.rust]
+missing_docs = "deny"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+todo = "deny"
+missing_panics_doc = "warn"
+missing_errors_doc = "warn"
+doc_markdown = "warn"
+
+[features]
+default = ["json"]
+
+# The protojson codec for request and response bodies. On by default because a
+# gateway that cannot speak JSON has no reason to exist.
+#
+# Note this gates the *codec*, not JSON itself: the AIP-193 error envelope is
+# rendered as JSON in every build, so serde_json is a core dependency. A build
+# configuration in which errors cannot be rendered would be worse than the
+# dependency it saves.
+json = ["dep:serde"]
+
+# The binary protobuf codec, for clients that want the wire format without the
+# gRPC framing.
+proto = []
+
+# Serve client-streaming and bidirectional methods, and server-streaming ones
+# beside HTTP, over WebSocket (protocol 6.4). Without it the crate spawns nothing
+# and needs no runtime: such a method answers 426 or 501, and an upgrade request
+# to a streaming method answers 501 WEBSOCKET_NOT_BUILT.
+#
+# The caller must serve the connection with upgrades enabled (hyper's
+# `http1::Builder::serve_connection(..).with_upgrades()`).
+websocket = [
+    "dep:tokio",
+    "dep:tokio-tungstenite",
+    "dep:hyper",
+    "dep:hyper-util",
+    "futures-util/sink",
+    "serde_json/raw_value",
+]
+
+# Everything, for testing and for the reference binary.
+full = ["json", "proto", "websocket"]
+
+[dependencies]
+# --- always required -----------------------------------------------------
+# Its own entry, not the workspace's: the gateway needs no transport of tonic.
+tonic = { version = "0.14", default-features = false }
+prost = { workspace = true }
+prost-types = "0.14"
+http = { workspace = true }
+http-body = { workspace = true }
+http-body-util = { workspace = true }
+bytes = { workspace = true }
+tower-service = "0.3"
+percent-encoding = "2.3"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+# The channel between a call in progress and the response body it feeds.
+futures-channel = { version = "0.3", default-features = false, features = ["std"] }
+# Core, not feature-gated: the AIP-193 error envelope is JSON in every build.
+serde_json = { workspace = true, features = ["preserve_order"] }
+tracing = { workspace = true }
+
+# --- feature-gated -------------------------------------------------------
+serde = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true, features = ["time", "sync", "io-util"] }
+# Only the framing and the accept key are wanted, so no client and no TLS.
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"], optional = true }
+hyper = { workspace = true, optional = true }
+hyper-util = { workspace = true, optional = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time", "sync", "io-util", "test-util"] }
+tokio-test = { workspace = true }
+# The codec tests stand in for generated messages, which carry their own
+# protojson Serialize impls.
+serde = { workspace = true }
+
+[package.metadata.docs.rs]
+# docs.rs builds every feature, so the WebSocket surface is documented.
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

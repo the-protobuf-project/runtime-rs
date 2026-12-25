@@ -31,6 +31,7 @@ flowchart LR
 | Call HTTP, GraphQL and WebSocket APIs | [`network`](network) | `runtime-go/network` |
 | Publish and consume messages over Kafka, NATS, RabbitMQ, Redis, MQTT, ZeroMQ or OPC UA | [`streams`](streams) | `runtime-go/streams` |
 | Trace, measure and log all of the above | [`telemetry`](telemetry) | `runtime-go/telemetry` |
+| Serve a gRPC service as REST and WebSocket | [`transcode`](transcode) | `runtime-go/transcode` |
 
 Each crate's guide walks through it with examples, and its rustdoc says how it works.
 
@@ -48,6 +49,7 @@ cargo add tpp-grpc       # grpc
 cargo add tpp-network    # network
 cargo add tpp-streams    # streams
 cargo add tpp-telemetry  # telemetry
+cargo add tpp-transcode  # transcode
 ```
 
 A taste of the streams contract, typed to your own model:
@@ -76,6 +78,7 @@ Every crate declares a `description` in its `Cargo.toml` and carries crate-level
 | [`network`](network) <br/>`tpp-network` | Core clients: HTTP, WebSocket, and GraphQL, over a shared ConnectionOptions | [Guide](network/README.md) | [Source](network/src/README.md) | [Tests](network/tests/README.md) | [API](https://docs.rs/tpp-network) |
 | [`streams`](streams) <br/>`tpp-streams` | Backend-agnostic publish/subscribe streams over Kafka, NATS, RabbitMQ, Redis, MQTT, ZeroMQ, and OPC UA | [Guide](streams/README.md) | [Source](streams/src/README.md) | [Tests](streams/tests/README.md) | [API](https://docs.rs/tpp-streams) |
 | [`telemetry`](telemetry) <br/>`tpp-telemetry` | Shared runtime metrics, correlated logs and cancellation-safe tracing over caller-owned providers | [Guide](telemetry/README.md) | [Source](telemetry/src/README.md) | [Tests](telemetry/tests/README.md) | [API](https://docs.rs/tpp-telemetry) |
+| [`transcode`](transcode) <br/>`tpp-transcode` | Serves a gRPC service as REST and WebSocket, from a route table compiled by protoc-gen-transcode | [Guide](transcode/README.md) | [Source](transcode/src/README.md) | [Tests](transcode/tests/README.md) | [API](https://docs.rs/tpp-transcode) |
 
 `grpc` hosts services and gateways and drives `agents` for MCP and A2A.
 `network` clients, `cache` strategies and `database` stores stand on their own,
