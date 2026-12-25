@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["network", "cache", "agents", "grpc", "database", "telemetry", "streams", "config"]
+members = ["network", "cache", "agents", "grpc", "database", "telemetry", "streams", "config", "transcode"]
 # Developer tooling, not a published crate: kept out of the workspace so it
 # never lands in the CI crate matrix, the release build, or Cargo.lock.
 exclude = ["tools/docgen"]
@@ -108,10 +108,8 @@ tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.7", features = ["set-header", "trace", "timeout", "cors"] }
 
 # The REST/JSON gateway: google.api.http routes served in-process against the
-# tonic services, replacing grpc-gateway. A git tag rather than a crates.io
-# version because the `transcode` name on crates.io belongs to an unrelated
-# crate.
-transcode = { git = "https://github.com/the-protobuf-project/http", tag = "v0.2.1" }
+# tonic services, replacing grpc-gateway.
+transcode = { path = "transcode", package = "tpp-transcode", version = "0.1.0" }
 
 # HTTP/3. quinn is the only h3 backend tonic-h3 considers production-ready.
 h3 = "0.0.8"

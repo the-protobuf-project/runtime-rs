@@ -9653,8 +9653,8 @@ dependencies = [
  "tpp-agents",
  "tpp-database",
  "tpp-telemetry",
+ "tpp-transcode",
  "tracing",
- "transcode",
  "unicode-width",
 ]
 
@@ -9719,6 +9719,31 @@ dependencies = [
  "tracing",
  "tracing-opentelemetry",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "tpp-transcode"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "futures-channel",
+ "futures-util",
+ "http 1.6.0",
+ "http-body 1.1.0",
+ "http-body-util",
+ "hyper 1.13.0",
+ "hyper-util",
+ "percent-encoding",
+ "prost",
+ "prost-types",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-test",
+ "tokio-tungstenite",
+ "tonic",
+ "tower-service",
+ "tracing",
 ]
 
 [[package]]
@@ -9807,29 +9832,6 @@ dependencies = [
  "tracing",
  "tracing-core",
  "tracing-log",
-]
-
-[[package]]
-name = "transcode"
-version = "0.1.0"
-source = "git+https://github.com/the-protobuf-project/http?tag=v0.2.1#517acb485d3afb1f2ede68c1e397f179cebef257"
-dependencies = [
- "bytes",
- "futures-channel",
- "futures-util",
- "http 1.6.0",
- "http-body 1.1.0",
- "http-body-util",
- "percent-encoding",
- "prost",
- "prost-types",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tonic",
- "tower",
- "tower-service",
- "tracing",
 ]
 
 [[package]]

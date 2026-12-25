@@ -28,6 +28,7 @@ static ROUTES: &[Route] = &[Route {
     segments: V1_HEALTH,
     verb: "",
     captures: NONE,
+    body: false,
     template: "/v1/health",
     handler: 0,
 }];
@@ -38,6 +39,9 @@ static METHODS: &[MethodInfo] = &[MethodInfo {
     pattern: MethodPattern::Get,
     mutating: false,
     server_stream: false,
+    client_stream: false,
+    success: 0,
+    status: 0,
 }];
 static CODECS: &[CodecEntry] = &[CodecEntry {
     name: "json",

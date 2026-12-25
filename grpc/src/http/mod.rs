@@ -7,8 +7,8 @@
 //! [`tower::Service`] over [`http::Request`], so it mounts here like any other service, and
 //! this crate depends on no particular generator to say so.
 //!
-//! That is what lets the [`the-protobuf-project/http`] runtime plug in: its handler is exactly
-//! that shape. It is also what lets it be replaced without touching this module.
+//! That is what lets the [`transcode`](https://github.com/the-protobuf-project/runtime-rs/tree/main/transcode)
+//! runtime plug in: its handler is exactly that shape. It is also what lets it be replaced without touching this module.
 //!
 //! # One router, several listeners
 //!
@@ -25,8 +25,6 @@
 //! # let _ = surface;
 //! # }
 //! ```
-//!
-//! [`the-protobuf-project/http`]: https://github.com/the-protobuf-project/http
 
 mod health;
 
