@@ -5,11 +5,11 @@
 //! mappings. Core strategies continue to own key layout, TTL policy, value
 //! framing, indexing decisions, and load coordination.
 //!
-//! One [`RedisClient`](crate::drivers::redis::RedisClient) uses a multiplexed
+//! One [Redis client](crate::drivers::redis::RedisClient) uses a multiplexed
 //! connection manager. Named databases share that manager and separate keys with
-//! [`Keyspace`](crate::core::Keyspace); selecting a different native Redis
+//! [key space](crate::core::Keyspace); selecting a different native Redis
 //! index derives another client whose lifetime belongs to the returned
-//! [`DB`](crate::core::DB).
+//! [database handle](crate::core::DB).
 
 use std::{collections::HashSet, fmt::Display, sync::Arc, time::Duration};
 

@@ -10,6 +10,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Full debug info for every test binary of the workspace fills the runner's disk.
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+
 jobs:
   # ------------------------------------------------------------------
   # Detect which crates the workspace contains so we can fan-out per
@@ -170,6 +174,15 @@ jobs:
           components: clippy, rustfmt
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Diagrams are what their sources draw
+        run: |
+          node docs/assets/kit/render.ts docs/assets --check
+          node docs/assets/kit/render.ts streams/docs/assets --check
 
       - name: Format check
         run: cargo fmt --all --check

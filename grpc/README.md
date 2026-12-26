@@ -62,12 +62,12 @@ the supplied loopback to `with_gateway` instead of using a replacement router.
 6. Call `stop` / `close` when the host exits, or `restart` to replay registrations
    onto fresh listeners. Flush application-owned telemetry after draining.
 
-```text
-gRPC TCP -> metadata / stream / message layers -> tonic service
-REST HTTP/1.1 or HTTP/3 -> generated gateway -> Loopback -> same layers/service
-MCP -> hosted tool -> generated gRPC client over Loopback -> same layers/service
-A2A -> SDK bindings/executor (gRPC binding registers beside tonic services)
-```
+<p align="center">
+  <img src="../docs/assets/grpc-calls.svg" alt="gRPC, MCP, REST and WebSocket calls all pass the same layers before they reach a tonic service." width="900">
+</p>
+
+Every call to a tonic service passes the same layers, whichever protocol it came
+in on. A2A's gRPC binding registers beside the tonic services.
 
 A gateway registered by `with_http_gateways` receives a dial target and builds
 its own routes. `with_http_handler` replaces gateway routes with an application

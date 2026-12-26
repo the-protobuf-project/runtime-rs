@@ -347,12 +347,9 @@ fn render(ws: &Workspace) -> String {
         b.push_str(tagline);
         b.push_str("\n\n");
     }
-    b.push_str("```mermaid\nflowchart LR\n");
-    b.push_str("    proto[\".proto\"] --> plugins[\"protoc-gen-* plugins\"]\n");
-    b.push_str("    plugins --> gen[\"generated code\"]\n");
-    b.push_str("    gen --> rt[\"runtime-rs\"]\n");
-    b.push_str("    rt --> backends[\"InfluxDB, Redis,<br/>Kafka, NATS, MQTT, ...\"]\n");
-    b.push_str("```\n\n");
+    b.push_str("<p align=\"center\">\n");
+    b.push_str("  <img src=\"docs/assets/overview.svg\" alt=\"The plugins turn a .proto into code, and the code calls runtime-rs, which has a driver for each backend.\" width=\"900\">\n");
+    b.push_str("</p>\n\n");
 
     let published: Vec<&Crate> = ws.crates.iter().filter(|c| c.publishable).collect();
 
