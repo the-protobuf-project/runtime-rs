@@ -62,18 +62,9 @@ the supplied loopback to `with_gateway` instead of using a replacement router.
 6. Call `stop` / `close` when the host exits, or `restart` to replay registrations
    onto fresh listeners. Flush application-owned telemetry after draining.
 
-```mermaid
-flowchart LR
-  classDef agents stroke:#db4236,stroke-width:2px
-  classDef messaging stroke:#4186f5,stroke-width:2px
-  G[gRPC over TCP] --> L["metadata, stream and message layers"]
-  R["REST: HTTP/1.1, HTTP/3"] --> T[generated gateway]:::messaging
-  W["WebSocket: HTTP/1.1"] --> T
-  M[MCP]:::agents --> H[hosted tool] --> B[Loopback]
-  T --> B --> L
-  L --> S[tonic service]:::messaging
-  A[A2A]:::agents --> X[SDK bindings and executor]
-```
+<p align="center">
+  <img src="../docs/assets/grpc-calls.svg" alt="gRPC, MCP, REST and WebSocket calls all pass the same layers before they reach a tonic service." width="900">
+</p>
 
 Every call to a tonic service passes the same layers, whichever protocol it came
 in on. A2A's gRPC binding registers beside the tonic services.
