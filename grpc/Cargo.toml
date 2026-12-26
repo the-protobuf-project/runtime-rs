@@ -1,6 +1,6 @@
 [package]
 name = "tpp-grpc"
-version = "0.1.0"
+version = "0.2.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -18,7 +18,7 @@ use-for = "Serve one service over gRPC, REST, HTTP/3, MCP and A2A on one port"
 name = "grpc"
 
 [features]
-default = ["server", "tls", "http3", "a2a"]
+default = ["server", "tls", "http3", "a2a", "websocket"]
 # The hybrid gRPC/REST/MCP server: everything in this crate but servicex. A generated
 # service in the handler model depends on this crate with default-features = false for
 # servicex alone, and compiles none of the server stack.
@@ -33,6 +33,9 @@ tls = ["server", "tonic/tls-ring", "dep:rustls", "dep:rustls-pemfile", "dep:toki
 # gateway is complete without it and quinn is a large tree to build for nothing. QUIC has
 # no plaintext mode, so it brings TLS with it.
 http3 = ["tls", "dep:h3", "dep:h3-quinn", "dep:quinn"]
+# Streaming methods over WebSocket on the HTTP/1.1 port, for a gateway mounted with
+# with_gateway. A feature because a server with no streaming routes has no use for it.
+websocket = ["server", "transcode/websocket"]
 # Agent2Agent. A feature because its SDK brings reqwest and aws-lc, which a server speaking
 # gRPC, REST and MCP has no use for. MCP has no feature of its own: the server is written
 # against it throughout.
@@ -93,6 +96,8 @@ quinn = { workspace = true, optional = true }
 rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
 tokio = { workspace = true, features = ["test-util"] }
 reqwest = { workspace = true }
+# The WebSocket client of the gateway tests.
+tokio-tungstenite = { workspace = true }
 unicode-width = { workspace = true }
 opentelemetry_sdk = { version = "0.33", features = ["testing", "trace", "metrics"] }
 telemetry = { workspace = true, features = ["testing"] }

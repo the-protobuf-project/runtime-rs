@@ -3,7 +3,9 @@
 use super::super::fixtures::DOMAIN;
 use super::super::wsfix::{CODECS, Hub, METHODS, ROUTES, builder, hub};
 use super::super::wsrig::{BINARY, TEXT, connect, upgrade};
-use super::{artist, chat, open_chat, recording};
+#[cfg(feature = "proto")]
+use super::chat;
+use super::{artist, open_chat, recording};
 use crate::codec::CodecRegistry;
 use crate::route::{CODES, CodeTable, RouteTable};
 use serde_json::json;

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/the-protobuf-project/runtime-rs/compare/grpc/v0.1.0...grpc/v0.2.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **grpc:** the REST gateway is the `tpp-transcode` crate of this repository. Regenerate the routes with protoc-gen-transcode v0.3.0.
+
+### Features
+
+* **grpc:** serve a gateway's streaming methods over WebSocket, behind the default `websocket` feature; a stop ends the open calls with a status
+* **transcode:** serve a gRPC service as REST and WebSocket ([#119](https://github.com/the-protobuf-project/runtime-rs/issues/119)) ([1f609f1](https://github.com/the-protobuf-project/runtime-rs/commit/1f609f1))
+
 ## 0.1.0 (2026-12-05)
 
 
