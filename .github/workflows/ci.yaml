@@ -180,7 +180,9 @@ jobs:
           node-version: 24
 
       - name: Diagrams are what their sources draw
-        run: node docs/assets/kit/render.ts docs/assets --check
+        run: |
+          node docs/assets/kit/render.ts docs/assets --check
+          node docs/assets/kit/render.ts streams/docs/assets --check
 
       - name: Format check
         run: cargo fmt --all --check

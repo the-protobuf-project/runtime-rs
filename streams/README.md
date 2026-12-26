@@ -323,18 +323,9 @@ missed SequenceNumbers.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    App["Your code"] -->|"create, get, list, update, delete"| Provider["Streams<br/>(a provider)"]
-    Provider -->|"bind(stream id)"| Manager["Manager<br/>one stream"]
-    Manager --> Pub["Publisher<br/>publish"]
-    Manager --> Sub["Subscriber<br/>subscribe"]
-    Manager -.->|"as_durable"| Dur["Durable<br/>consume, ack, nak"]
-    Manager -.->|"as_positioned"| Pos["Positioned<br/>consume_from"]
-    Manager -.->|"as_batch"| Bat["Batch<br/>publish_batch"]
-    Provider --> Client["Broker client<br/>you built and own"]
-    Client --> Broker[("Broker or server")]
-```
+<p align="center">
+  <img src="docs/assets/architecture.svg" alt="A provider binds a stream to a manager, which publishes and subscribes, and also offers what its broker can do." width="900">
+</p>
 
 1. **Connect** a client you own and hand it to a provider. Providers never
    close what you gave them; `Streams::close` releases only what the provider
@@ -349,67 +340,12 @@ flowchart LR
 
 ## From one provider to every transport
 
-The same stream provider, carried by each transport. A band's width is the
-number of capabilities that transport really supports.
+The same stream provider, carried by each transport. A square marks
+a capability that transport really supports.
 
-```mermaid
-sankey-beta
-
-Stream provider,Kafka,5
-Stream provider,NATS core,3
-Stream provider,NATS JetStream,7
-Stream provider,RabbitMQ,5
-Stream provider,Redis pub/sub,3
-Stream provider,Redis Streams,6
-Stream provider,MQTT,6
-Stream provider,ZeroMQ,3
-Stream provider,OPC UA client/server,2
-Stream provider,OPC UA PubSub,4
-Kafka,Publish and subscribe,1
-Kafka,Durable consumers,1
-Kafka,Replay,1
-Kafka,Batch,1
-Kafka,Headers,1
-NATS core,Publish and subscribe,1
-NATS core,Batch,1
-NATS core,Headers,1
-NATS JetStream,Publish and subscribe,1
-NATS JetStream,Durable consumers,1
-NATS JetStream,Replay,1
-NATS JetStream,Batch,1
-NATS JetStream,Headers,1
-NATS JetStream,Expiry,1
-NATS JetStream,Delayed redelivery,1
-RabbitMQ,Publish and subscribe,1
-RabbitMQ,Durable consumers,1
-RabbitMQ,Batch,1
-RabbitMQ,Headers,1
-RabbitMQ,Expiry,1
-Redis pub/sub,Publish and subscribe,1
-Redis pub/sub,Batch,1
-Redis pub/sub,Headers,1
-Redis Streams,Publish and subscribe,1
-Redis Streams,Durable consumers,1
-Redis Streams,Replay,1
-Redis Streams,Batch,1
-Redis Streams,Headers,1
-Redis Streams,Delayed redelivery,1
-MQTT,Publish and subscribe,1
-MQTT,Durable consumers,1
-MQTT,Batch,1
-MQTT,Headers,1
-MQTT,Expiry,1
-MQTT,Retained last value,1
-ZeroMQ,Publish and subscribe,1
-ZeroMQ,Batch,1
-ZeroMQ,Headers,1
-OPC UA client/server,Publish and subscribe,1
-OPC UA client/server,Batch,1
-OPC UA PubSub,Publish and subscribe,1
-OPC UA PubSub,Batch,1
-OPC UA PubSub,Headers,1
-OPC UA PubSub,Expiry,1
-```
+<p align="center">
+  <img src="docs/assets/capabilities.svg" alt="What each transport of a stream provider can do." width="900">
+</p>
 
 | Capability | Kafka | NATS | RabbitMQ | Redis | MQTT | ZeroMQ | OPC UA |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -426,62 +362,9 @@ OPC UA PubSub,Expiry,1
 
 ## The contract
 
-```mermaid
-classDiagram
-    class Streams {
-        <<trait>>
-        create(Stream) Stream
-        get(id) Stream
-        bind(id) Manager
-        update(id, Stream) Stream
-        delete(id)
-        list() Vec~Stream~
-        close()
-    }
-    class Manager {
-        <<trait>>
-        durable() Option~Durable~
-        positioned() Option~Positioned~
-        batch() Option~Batch~
-    }
-    class Publisher {
-        <<trait>>
-        publish(subject, Payload, Options) id
-    }
-    class Subscriber {
-        <<trait>>
-        subscribe(subject, Options) Subscription
-    }
-    class Durable {
-        <<trait>>
-        consume(subject, consumer, Options) Deliveries
-    }
-    class Positioned {
-        <<trait>>
-        consume_from(subject, consumer, Position, Options) Deliveries
-    }
-    class Batch {
-        <<trait>>
-        publish_batch(subject, Vec~Payload~, Options) Vec~id~
-    }
-    class Delivery {
-        message() Message
-        attempt() u32
-        ack()
-        nak()
-        nak_after(Duration)
-        can_delay_redelivery() bool
-        max_redelivery_delay() Option~Duration~
-    }
-    Streams --> Manager : bind
-    Manager --|> Publisher
-    Manager --|> Subscriber
-    Manager ..> Durable
-    Manager ..> Positioned
-    Manager ..> Batch
-    Durable --> Delivery : lends
-    Positioned --> Delivery : lends
-```
+<p align="center">
+  <img src="docs/assets/contract.svg" alt="Streams binds a Manager, which publishes and subscribes, and may offer Durable, Positioned and Batch; the first two lend Deliveries." width="900">
+</p>
 
 - `Publisher` and `Subscriber` are the honest intersection of every backend:
   send a payload, receive it, no promise that it survives a restart.
@@ -495,26 +378,9 @@ classDiagram
 
 ### A stream
 
-```mermaid
-stateDiagram-v2
-    [*] --> Declared: create(Stream)
-    Declared --> Declared: update(id, Stream)
-    Declared --> Bound: bind(id)
-    Bound --> Bound: bind(id) again, any number of managers
-    Bound --> Declared: managers dropped
-    Declared --> Deleted: delete(id)
-    Bound --> Deleted: delete(id)
-    Deleted --> [*]
-    note right of Declared
-        subjects fixed at create,
-        headers are the stream's defaults,
-        get and list return it
-    end note
-    note right of Deleted
-        get, bind, update and delete
-        return NotFound
-    end note
-```
+<p align="center">
+  <img src="docs/assets/stream-states.svg" alt="A stream is declared by create, bound any number of times, and gone after delete." width="900">
+</p>
 
 Where the declaration is kept depends on the backend: Kafka in a compacted
 metadata topic, JetStream in the stream's own metadata, Redis in a metadata
@@ -523,22 +389,9 @@ process, as runtime-go keeps them.
 
 ### A subscription
 
-```mermaid
-stateDiagram-v2
-    [*] --> Attaching: subscribe(subject, options)
-    Attaching --> Active: broker confirmed the subscription
-    Attaching --> Refused: unknown subject or unsupported option
-    Active --> Active: message delivered
-    Active --> Released: Subscription dropped
-    Active --> Ended: connection lost
-    Released --> [*]: server-side state removed
-    Ended --> [*]
-    Refused --> [*]
-    note right of Active
-        active before subscribe returns,
-        so a publish right after it is delivered
-    end note
-```
+<p align="center">
+  <img src="docs/assets/subscription-states.svg" alt="A subscription is active before subscribe returns, and ends when it is dropped or the connection is lost." width="900">
+</p>
 
 A plain subscription delivers at most once: a message published while nothing
 listens, or lost with a connection, is gone. Durable consumers exist for the
@@ -546,24 +399,9 @@ cases where that matters.
 
 ### A durable delivery
 
-```mermaid
-stateDiagram-v2
-    [*] --> Lent: consume delivers it (attempt n)
-    Lent --> Settled: ack()
-    Lent --> Returned: nak()
-    Lent --> Waiting: nak_after(delay)
-    Lent --> Abandoned: dropped unsettled, or the process crashed
-    Returned --> Lent: redelivered at once (attempt n+1)
-    Waiting --> Lent: redelivered after the delay (attempt n+1)
-    Abandoned --> Lent: broker redelivers after its own timeout
-    Settled --> [*]
-    note right of Waiting
-        only where the broker can hold a
-        redelivery back (JetStream, Redis Streams);
-        elsewhere nak_after returns the message
-        at once and reports Unsupported
-    end note
-```
+<p align="center">
+  <img src="docs/assets/delivery-states.svg" alt="A delivery is lent until it is acknowledged; every other way out lends it again as the next attempt." width="900">
+</p>
 
 A durable consumer is named, and the name is the identity that survives a
 restart: two processes consuming under one name share the work, and a process
@@ -571,36 +409,15 @@ that comes back resumes where the name left off.
 
 ### A connection
 
-```mermaid
-stateDiagram-v2
-    [*] --> Connected
-    Connected --> Reconnecting: broker restarted or network lost
-    Reconnecting --> Connected: back within the client's retry window
-    Reconnecting --> Failed: gave up
-    Connected --> [*]: client closed by its owner
-    Failed --> [*]
-    note right of Reconnecting
-        durable consumers resume from the
-        position the broker kept; plain
-        subscriptions may have missed messages
-    end note
-```
+<p align="center">
+  <img src="docs/assets/connection-states.svg" alt="A lost connection comes back within the client's retry window, or fails." width="708">
+</p>
 
 ### Publishing
 
-```mermaid
-sequenceDiagram
-    participant App as Your code
-    participant P as Publisher
-    participant B as Broker
-    App->>P: publish(subject, payload, options)
-    P->>P: check the subject is declared
-    P->>P: refuse options this backend cannot honour
-    P->>P: merge and validate headers, frame the payload
-    P->>B: send
-    B-->>P: acknowledgement (acks=all, PubAck, confirm, PUBACK, reply)
-    P-->>App: Ok(message id)
-```
+<p align="center">
+  <img src="docs/assets/publishing.svg" alt="A publish is checked before it is sent, and returns the message id once the broker has acknowledged it." width="900">
+</p>
 
 `publish` returns only once the broker has the message. A publish that is
 retried after a lost acknowledgement may be stored twice; pin `Options::id` so
@@ -608,25 +425,9 @@ consumers can recognise the duplicate.
 
 ### Consuming durably
 
-```mermaid
-sequenceDiagram
-    participant C as Consumer code
-    participant D as Deliveries
-    participant B as Broker
-    C->>D: consume(subject, "billing", options)
-    D->>B: join as consumer "billing"
-    B-->>D: message (attempt 1)
-    D-->>C: Delivery
-    C->>C: do the work
-    alt work done
-        C->>D: ack()
-        D->>B: settle
-    else work failed, worth retrying
-        C->>D: nak() or nak_after(5 s)
-        D->>B: return for redelivery
-        B-->>D: message again (attempt 2)
-    end
-```
+<p align="center">
+  <img src="docs/assets/consuming.svg" alt="A delivery is settled by ack once the work is done, or returned by nak and delivered again." width="900">
+</p>
 
 ## Messages, codecs and the wire
 
@@ -634,21 +435,9 @@ There is no message type on the publish path. A value is encoded by a `Codec`
 into a `Payload` (bytes plus the codec's name), and a delivered `Message`
 stays encoded until you decode it into your own type.
 
-```mermaid
-flowchart LR
-    V["Your value"] --> C{"Codec"}
-    C -->|"Json"| P["Payload<br/>bytes + codec name"]
-    C -->|"Protobuf"| P
-    C -->|"your own"| P
-    P --> F1["runtime-go frame v1"]
-    P --> F2["frame v2, with headers<br/>(Redis pub/sub, ZeroMQ)"]
-    V2["OPC UA DataValue"] -->|"OpcUaValue"| N["native OPC UA value<br/>binary or Part 14 JSON"]
-    F1 --> W(("broker"))
-    F2 --> W
-    N --> W
-    W --> M["Message<br/>id, subject, codec, headers, data"]
-    M -->|"decode(codec)"| R["your value"]
-```
+<p align="center">
+  <img src="docs/assets/wire.svg" alt="A codec turns your value into a payload, a frame carries it through the broker, and the message decodes back into your value." width="900">
+</p>
 
 | Codec | Name on the wire | Encodes |
 | --- | --- | --- |
@@ -681,20 +470,9 @@ anything a deployment wants to say about a message: the language that produced
 it, a trace, a content type, a site. There is no schema and no key this crate
 reserves.
 
-```mermaid
-flowchart LR
-    S["Stream headers<br/>Stream::named(..).header(k, v)"] --> M["Merged<br/>a publish key wins"]
-    O["Publish headers<br/>Options::default().header(k, v)"] --> M
-    M --> V{"validate"}
-    V -->|"invalid"| E["StreamError::InvalidHeader"]
-    V --> K["Kafka record headers"]
-    V --> N["NATS headers"]
-    V --> A["AMQP headers table"]
-    V --> RS["Redis Streams entry fields h:key"]
-    V --> F2["frame version 2<br/>Redis pub/sub, ZeroMQ"]
-    V --> U["MQTT 5 user properties<br/>MQTT, OPC UA PubSub"]
-    V --> X["refused<br/>OPC UA client/server"]
-```
+<p align="center">
+  <img src="docs/assets/headers.svg" alt="Stream and publish headers are merged and validated, then carried the way each transport can." width="900">
+</p>
 
 ```rust,ignore
 // Defaults for every message published through the stream.
@@ -735,14 +513,9 @@ for (key, value) in &h { /* ... */ }
 only tunes delivery is ignored where a backend cannot honour it; a setting that
 changes what the call means is refused with `Unsupported`.
 
-```mermaid
-flowchart TD
-    O["a setting on Options"] --> T{"does it change<br/>what the call means?"}
-    T -->|"no: prefetch, partition_key"| I["ignored where the backend<br/>cannot honour it"]
-    T -->|"yes: ttl, group, expires,<br/>retain, id on a batch"| C{"can the backend<br/>honour it?"}
-    C -->|"yes"| H["honoured"]
-    C -->|"no"| R["StreamError::Unsupported<br/>names the reason"]
-```
+<p align="center">
+  <img src="docs/assets/options.svg" alt="A setting that changes what a call means is honoured or refused; any other is ignored where it cannot be honoured." width="763">
+</p>
 
 | Builder | Field | Meaning |
 | --- | --- | --- |
@@ -910,10 +683,9 @@ streams.deliver       the provider's
 
 ## Middleware and typed views
 
-```mermaid
-flowchart LR
-    App["typed view"] --> L["logging<br/>outermost"] --> T["telemetry"] --> R["retry<br/>same id each attempt"] --> P["provider's Publisher"] --> B(("broker"))
-```
+<p align="center">
+  <img src="docs/assets/middleware.svg" alt="Logging is outermost, then telemetry, then retry, which keeps the same id on each attempt." width="900">
+</p>
 
 ```rust,ignore
 use std::time::Duration;
@@ -939,16 +711,9 @@ against. A `Topic<T, C>` is fixed to one subject by a `TopicSpec<T>`: a
 `static` holding the subject and every default a publish or receive starts
 from, so generated code is constants and the behaviour lives here.
 
-```mermaid
-flowchart LR
-    Spec["TopicSpec&lt;T&gt; (static)<br/>subject, consumer, group,<br/>headers, header_fields, partition_key,<br/>expiry, retain, prefetch, batch"] --> Topic["Topic&lt;T, C&gt;"]
-    M["Arc&lt;dyn Manager&gt;"] --> Topic
-    Topic --> Pub["Publisher<br/>publish, publish_with, publish_batch"]
-    Topic --> Sub["Subscriber<br/>subscribe, subscribe_with"]
-    Topic --> Con["Consumer<br/>consume, consume_from"]
-    Pub --> Sink["BatchSink<br/>by BatchPolicy"]
-    Con --> D["Delivery&lt;T&gt;<br/>message, raw, attempt, ack, nak, nak_after"]
-```
+<p align="center">
+  <img src="docs/assets/topics.svg" alt="A static TopicSpec and a Manager make a Topic, which gives a typed publisher, subscriber and consumer." width="900">
+</p>
 
 | Item | What it does |
 | --- | --- |

@@ -23,14 +23,9 @@
 
 ### One run
 
-```mermaid
-flowchart LR
-    G["generator<br/>paced at the target,<br/>or unpaced"] --> P["publishers<br/>256 single (512 MQTT, Kafka)<br/>32 batch of 500"]
-    P -->|"publish over 10 subjects"| B[("broker")]
-    B --> C["consumers<br/>subscribe, consume,<br/>or subscribe in a group"]
-    C --> D["decode protobuf,<br/>mark sequence in a bitmap"]
-    D --> R["result<br/>delivered rate, p50, p99,<br/>lost, duplicates, undecodable"]
-```
+<p align="center">
+  <img src="../docs/assets/bench-run.svg" alt="One run: a generator paces the publishers, the consumers mark every sequence they decode, and the result counts what is missing." width="900">
+</p>
 
 ### Scenarios
 
@@ -51,34 +46,15 @@ flowchart LR
 
 ### Network path
 
-```mermaid
-flowchart LR
-    subgraph Mac["macOS host"]
-        H["throughput harness"]
-    end
-    subgraph VM["Docker Desktop VM"]
-        F["port forward<br/>127.0.0.1 only"] --> K[("broker container")]
-        T["broker's own tool<br/>via host.docker.internal"] --> F
-    end
-    H --> F
-```
+<p align="center">
+  <img src="../docs/assets/bench-network.svg" alt="The harness and the broker's own tool reach the broker container through the same port forward." width="781">
+</p>
 
 ### Judging a run
 
-```mermaid
-stateDiagram-v2
-    [*] --> Publishing
-    Publishing --> Draining: every message published
-    Publishing --> Failed: publish error
-    Draining --> Complete: every sequence seen
-    Draining --> TimedOut: timeout
-    Complete --> Held: nothing lost or undecodable,<br/>delivered at least 95% of the target
-    Complete --> Missed: below 95% of the target
-    TimedOut --> Missed
-    Failed --> Missed
-    Held --> [*]
-    Missed --> [*]
-```
+<p align="center">
+  <img src="../docs/assets/bench-judging.svg" alt="A run holds when it completes, loses nothing, and delivers at least 95% of its target; anything else is missed." width="900">
+</p>
 
 ## Targets held
 
@@ -178,57 +154,39 @@ stateDiagram-v2
 
 ### Unpaced fanout, plaintext, msg/s
 
-```mermaid
-xychart-beta horizontal
-    x-axis ["ZeroMQ", "NATS core", "NATS JetStream", "Redis pub/sub", "Redis Streams", "Kafka", "RabbitMQ", "MQTT", "OPC UA client/server", "OPC UA PubSub"]
-    y-axis "msg/s" 0 --> 696740
-    bar [633400, 450359, 97964, 174196, 212857, 69512, 97895, 96232, 15083, 70434]
-```
+<p align="center">
+  <img src="../docs/assets/bench-fanout-plaintext.svg" alt="Unpaced fanout, plaintext, msg/s: the rate of each transport. ZeroMQ is fastest." width="840">
+</p>
 
 ### Unpaced batch, plaintext, msg/s
 
-```mermaid
-xychart-beta horizontal
-    x-axis ["ZeroMQ", "NATS core", "NATS JetStream", "Redis pub/sub", "Redis Streams", "Kafka", "RabbitMQ", "MQTT", "OPC UA client/server", "OPC UA PubSub"]
-    y-axis "msg/s" 0 --> 1455914
-    bar [69734, 1323558, 124505, 842237, 604063, 1118949, 171349, 220965, 15437, 598420]
-```
+<p align="center">
+  <img src="../docs/assets/bench-batch-plaintext.svg" alt="Unpaced batch, plaintext, msg/s: the rate of each transport. NATS core is fastest." width="840">
+</p>
 
 ### Unpaced durable, plaintext, msg/s
 
-```mermaid
-xychart-beta horizontal
-    x-axis ["NATS JetStream", "Redis Streams", "Kafka", "RabbitMQ", "MQTT"]
-    y-axis "msg/s" 0 --> 216053
-    bar [91506, 196412, 47320, 52898, 83274]
-```
+<p align="center">
+  <img src="../docs/assets/bench-durable-plaintext.svg" alt="Unpaced durable, plaintext, msg/s: the rate of each transport. Redis Streams is fastest." width="840">
+</p>
 
 ### Unpaced fanout, tls, production durability, msg/s
 
-```mermaid
-xychart-beta horizontal
-    x-axis ["NATS core", "NATS JetStream", "Redis pub/sub", "Redis Streams", "Kafka", "RabbitMQ", "MQTT", "OPC UA client/server", "OPC UA PubSub"]
-    y-axis "msg/s" 0 --> 445136
-    bar [404669, 91627, 75432, 177259, 53147, 94074, 73652, 13672, 82359]
-```
+<p align="center">
+  <img src="../docs/assets/bench-fanout-tls.svg" alt="Unpaced fanout, tls, production durability, msg/s: the rate of each transport. NATS core is fastest." width="840">
+</p>
 
 ### Unpaced batch, tls, production durability, msg/s
 
-```mermaid
-xychart-beta horizontal
-    x-axis ["NATS core", "NATS JetStream", "Redis pub/sub", "Redis Streams", "Kafka", "RabbitMQ", "MQTT", "OPC UA client/server", "OPC UA PubSub"]
-    y-axis "msg/s" 0 --> 1614012
-    bar [1467284, 124999, 702615, 478005, 585783, 173770, 111480, 13640, 589328]
-```
+<p align="center">
+  <img src="../docs/assets/bench-batch-tls.svg" alt="Unpaced batch, tls, production durability, msg/s: the rate of each transport. NATS core is fastest." width="840">
+</p>
 
 ### Unpaced durable, tls, production durability, msg/s
 
-```mermaid
-xychart-beta horizontal
-    x-axis ["NATS JetStream", "Redis Streams", "Kafka", "RabbitMQ", "MQTT"]
-    y-axis "msg/s" 0 --> 148099
-    bar [81427, 134635, 34739, 51918, 81778]
-```
+<p align="center">
+  <img src="../docs/assets/bench-durable-tls.svg" alt="Unpaced durable, tls, production durability, msg/s: the rate of each transport. Redis Streams is fastest." width="840">
+</p>
 
 ## Against each broker's own tool
 

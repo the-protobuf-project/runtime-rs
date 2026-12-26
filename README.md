@@ -11,13 +11,9 @@
 
 The protobuf project's plugins turn a proto service into storage, messaging, APIs and agent tools. What they generate is thin: names, types and specs. The work happens here, in small traits with a driver for each backend, so a program written against one database or broker moves to another by changing one line. It is the Rust twin of [runtime-go](https://github.com/the-protobuf-project/runtime-go), built the Rust way rather than as a line-for-line translation, and the two agree on the wire: a message a Go program publishes, a Rust one receives, and a trace started in one continues in the other.
 
-```mermaid
-flowchart LR
-    proto[".proto"] --> plugins["protoc-gen-* plugins"]
-    plugins --> gen["generated code"]
-    gen --> rt["runtime-rs"]
-    rt --> backends["InfluxDB, Redis,<br/>Kafka, NATS, MQTT, ..."]
-```
+<p align="center">
+  <img src="docs/assets/overview.svg" alt="The plugins turn a .proto into code, and the code calls runtime-rs, which has a driver for each backend." width="900">
+</p>
 
 ## Start here
 
