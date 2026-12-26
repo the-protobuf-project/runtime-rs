@@ -16,6 +16,12 @@ use transcode::route::Resolution;
 
 use crate::loopback::Loopback;
 
+/// How long a stop waits for clients to close their WebSockets. Each call has been told its
+/// status by then, so only a client that is gone, a sleeping laptop say, takes longer; it
+/// must not use up the whole shutdown timeout and turn the stop into a failure.
+#[cfg(feature = "websocket")]
+const CLOSE_GRACE: std::time::Duration = std::time::Duration::from_secs(5);
+
 /// A REST gateway the server can mount: anything that can say which requests are its own
 /// and serve them.
 ///
@@ -28,6 +34,15 @@ pub trait RestGateway: Send + Sync + 'static {
 
     /// Serves one request.
     fn serve(&self, request: Request) -> Pin<Box<dyn Future<Output = Response> + Send>>;
+
+    /// Ends what outlives its request, WebSocket calls, and resolves when none is left
+    /// or the ones left are not worth waiting for.
+    ///
+    /// The server calls it when it stops: an upgraded connection has left the listener, so
+    /// the listener's own drain does not reach it. The default has nothing to end.
+    fn shutdown(&self) -> Pin<Box<dyn Future<Output = ()> + Send>> {
+        Box::pin(std::future::ready(()))
+    }
 }
 
 impl<D: transcode::Dispatcher> RestGateway for transcode::Gateway<D> {
@@ -41,6 +56,21 @@ impl<D: transcode::Dispatcher> RestGateway for transcode::Gateway<D> {
     fn serve(&self, request: Request) -> Pin<Box<dyn Future<Output = Response> + Send>> {
         let gateway = self.clone();
         Box::pin(async move { gateway.handle(request).await.map(axum::body::Body::new) })
+    }
+
+    #[cfg(feature = "websocket")]
+    fn shutdown(&self) -> Pin<Box<dyn Future<Output = ()> + Send>> {
+        let gateway = self.clone();
+        Box::pin(async move {
+            gateway.shutdown();
+            let closed = gateway.websocket_closed();
+            if tokio::time::timeout(CLOSE_GRACE, closed).await.is_err() {
+                tracing::warn!(
+                    calls = gateway.websocket_calls(),
+                    "WebSocket: leaving calls whose client has not closed its socket"
+                );
+            }
+        })
     }
 }
 

@@ -13,7 +13,9 @@ cargo test -p tpp-grpc --no-default-features
 ```
 
 `gateway`, `http_surface`, and `cors` verify in-process REST dispatch, listener
-lifecycle, route replacement, preflight, and response headers. `intercept`,
+lifecycle, route replacement, preflight, and response headers. `websocket` holds a
+bidirectional call over WebSocket, on plaintext and TLS: interceptors, allowed
+origins, and a stop that ends it with a status. `intercept`,
 `stream_intercept`, and `validation_last` verify reflected messages, ordering,
 refusal, stream completion, and cancellation on TCP and loopback.
 

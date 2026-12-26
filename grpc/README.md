@@ -92,6 +92,28 @@ annotations to explain generic errors and conceal internal error text. The
 execution and replays successful responses. These are explicit middleware
 choices; declaring options does not add every middleware automatically.
 
+## Streaming over WebSocket
+
+The `websocket` feature (on by default) serves the streaming methods of a gateway
+mounted with `with_gateway` over WebSocket, on the HTTP/1.1 port, with or without
+TLS: server-streaming ones beside HTTP, client-streaming and bidirectional ones only
+there. A socket reaches the service through the loopback, behind the same
+interceptors as a gRPC call.
+
+Only the request's own origin may open a socket from a web view. An app served from
+another one, such as a Tauri window, is allowed by name on the gateway; the CORS
+policy does not cover WebSocket:
+
+```rust,ignore
+gateway_builder.websocket(transcode::gateway::WebSocketOptions {
+    allowed_origins: vec!["tauri://localhost".into(), "http://tauri.localhost".into()],
+    ..Default::default()
+})
+```
+
+`stop` ends every open call with `UNAVAILABLE` (reason `SHUTTING_DOWN`) and waits up to
+five seconds for the clients to close their sockets. There is no WebSocket over HTTP/3.
+
 ## Transports, configuration, and ownership
 
 The `http3` Cargo feature is enabled by default; the runtime option

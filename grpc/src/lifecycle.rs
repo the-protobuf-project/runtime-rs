@@ -160,7 +160,7 @@ impl HybridServer {
     /// The timeout expiring, or an agent protocol failing to drain.
     pub async fn stop(&self) -> Result<()> {
         tracing::info!("Shutting down servers...");
-        let (grpc_abort, grpc, grpc_task, http, http3, tasks) = {
+        let (grpc_abort, grpc, grpc_task, http, http3, tasks, gateways) = {
             let mut state = self.state.lock().expect("grpc: server state poisoned");
             state.loopback = None;
             state.grpc_listen = None;
@@ -172,6 +172,7 @@ impl HybridServer {
                 state.http.take(),
                 state.http3.take(),
                 std::mem::take(&mut state.tasks),
+                std::mem::take(&mut state.gateways),
             )
         };
 
@@ -190,7 +191,11 @@ impl HybridServer {
             for token in [&http, &http3].into_iter().flatten() {
                 token.cancel();
             }
-            let (_, agents) = tokio::join!(join_all(tasks), self.stop_agents());
+            let (_, _, agents) = tokio::join!(
+                join_all(tasks),
+                futures_util::future::join_all(gateways.iter().map(|gateway| gateway.shutdown())),
+                self.stop_agents()
+            );
             if let Some(task) = grpc_task {
                 let _ = task.await;
             }
@@ -285,11 +290,16 @@ impl HybridServer {
 
         if !self.gateways.is_empty() {
             let loopback = self.running_loopback()?;
-            let gateways = self
+            let gateways: Vec<_> = self
                 .gateways
                 .iter()
                 .map(|build| build(loopback.clone()))
                 .collect();
+            self.state
+                .lock()
+                .expect("grpc: server state poisoned")
+                .gateways
+                .clone_from(&gateways);
             router = router.fallback_service(RestSurface::new(gateways));
         }
         Ok(router)

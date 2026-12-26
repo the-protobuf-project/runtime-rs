@@ -26,6 +26,8 @@ pub(crate) struct Running {
     pub(crate) grpc_task: Option<JoinHandle<()>>,
     /// The in-process path to the services, for the REST gateways.
     pub(crate) loopback: Option<Loopback>,
+    /// The mounted gateways, whose WebSocket calls outlive the listener that upgraded them.
+    pub(crate) gateways: Vec<Arc<dyn crate::rest::RestGateway>>,
     /// Stops the HTTP/1.1 gateway listener.
     pub(crate) http: Option<CancellationToken>,
     /// Stops the HTTP/3 listener.
