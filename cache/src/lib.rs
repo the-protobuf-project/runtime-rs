@@ -95,8 +95,8 @@
 //!
 //! Each write resolves its lease in this order:
 //!
-//! 1. an explicit [`Options::ttl`](core::Options::ttl);
-//! 2. explicit [`Options::permanent`](core::Options::permanent);
+//! 1. an explicit [`Options::ttl`];
+//! 2. explicit [`Options::permanent`];
 //! 3. [`Config::default_ttl`];
 //! 4. [`CacheError::NoTTL`] when [`Config::require_ttl`] is enabled;
 //! 5. permanent storage.

@@ -10,6 +10,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Full debug info for every test binary of the workspace fills the runner's disk.
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+
 jobs:
   # ------------------------------------------------------------------
   # Detect which crates the workspace contains so we can fan-out per
