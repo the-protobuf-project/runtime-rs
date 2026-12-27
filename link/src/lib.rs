@@ -29,6 +29,8 @@ extern crate alloc;
 
 pub mod core;
 pub mod error;
+#[cfg(feature = "memory")]
+pub mod memory;
 #[cfg(feature = "tokio")]
 pub mod transport;
 pub mod wire;
