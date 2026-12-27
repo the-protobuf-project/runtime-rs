@@ -60,6 +60,19 @@ Rules of the tree:
 | 9 | Dropping a future is cancelling it | A dropped `call` sends one CANCEL, the Rust form of the cancelled context of Go |
 | 10 | Vectors are data in `testdata/vectors`, read at run time | No `include_str` of 2.3 MB; the sha256 list catches a changed file |
 
+## The second package: what was built
+
+| Part | Where | Tested by |
+| --- | --- | --- |
+| The queue of refused sends, by the rule of spec 7.7 | `src/program/lanes.rs`, `exec.rs` | `lanes_tests.rs`, `tests/program_stream_lane.rs` |
+| Streaming calls, caller and server, credit, END, cancel, deadline, STREAM_FAILED | `src/program/stream.rs`, `served.rs`, `route.rs` | `tests/program_streams.rs`, `program_stream_end.rs`, `program_stream_fail.rs` |
+| Subscriptions: many on a topic, all or none for an acknowledged message | `src/program/registry.rs` | `tests/program_subs.rs` |
+| Codecs (`Raw`, `Prost` behind `protobuf`) and the typed functions | `src/codec`, `src/program/typed` | `tests/program_typed.rs` |
+| The soak over the mild and harsh profiles, with a watchdog | `tests/soak` | itself: `LINK_SOAK_SEED`, `LINK_SOAK_PLAN=standard` |
+| The interop peer, lockstep and real time over UDP | `src/bin/linkpeer` | `tests/interop_peer.rs`, `interop_peer_rt.rs`; `LINK_GO_PEER` adds the Go peer |
+
+The peer has no bad link of its own (`--bad` exits with 2): run the orchestrator with `--profile none` in real time, as for the Go peer.
+
 ## Features
 
 | Feature | Adds | Dependencies |
