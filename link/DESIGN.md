@@ -1,6 +1,6 @@
 # Link for Rust: design
 
-Status: designed, not built. This file is the plan for the crate `tpp-link` (library name `link`, folder `link`) of runtime-rs, the
+Status: `wire`, `core` and the vector runner are built (1476 of 1665 vector cases pass, 189 are skipped for security, 0 fail); the transports and the program layer are designed, not built. This file is the plan for the crate `tpp-link` (library name `link`, folder `link`) of runtime-rs, the
 Rust runtime of Link, a message link between devices and anything else. The first package builds `wire`, `core` and the vector runner
 (steps 1 to 3 of the order of work below); the transports and the program layer are the next package. The design is written from
 `spec.md` (sections 1 to 8 and 14), `vectors.md` and `api.md` of the link repository, with the Go runtime (`runtime-go/link`, finished)

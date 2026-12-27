@@ -162,4 +162,9 @@ impl<L: Listener> Core<L> {
     pub fn listener(&mut self) -> &mut L {
         &mut self.rep.l
     }
+
+    /// The listener, read only.
+    pub fn listener_ref(&self) -> &L {
+        &self.rep.l
+    }
 }

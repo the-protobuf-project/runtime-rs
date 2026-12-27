@@ -1,4 +1,6 @@
 //! Helpers shared by the tests: a deterministic generator, so no run depends on chance.
+//! Not every test crate uses every helper.
+#![allow(dead_code)]
 
 /// xorshift64*: small, fixed seeds, the same bytes on every machine.
 pub struct Rng(pub u64);
@@ -30,3 +32,5 @@ impl Rng {
             .collect()
     }
 }
+
+pub mod rig;
