@@ -17,6 +17,7 @@ use crate::error::{Error, Status};
 ///
 /// The three shapes are one type: a server stream only receives, a client stream sends,
 /// closes and waits for [`Stream::result`], a bidi stream does all of them.
+#[must_use = "dropping a stream cancels the call: keep it until the call is done"]
 pub struct Stream {
     tx: mpsc::UnboundedSender<Cmd>,
     call_id: u32,

@@ -21,6 +21,7 @@ pub struct Typed<T> {
 }
 
 /// A subscription that decodes what it gets.
+#[must_use = "dropping a subscription unsubscribes: keep it and read it"]
 pub struct TypedSubscription<T, C> {
     sub: Subscription,
     codec: C,

@@ -10,7 +10,8 @@ fn bad(e: crate::codec::CodecError) -> LinkError {
     LinkError::Codec(e.to_string())
 }
 
-/// A call with one request and a stream of replies.
+/// A call with one request and a stream of replies. Dropping it cancels the call.
+#[must_use = "dropping a stream cancels the call: keep it until the call is done"]
 pub struct ServerStream<R, C> {
     s: Stream,
     codec: Arc<C>,
@@ -33,7 +34,8 @@ impl<R, C: Codec<R>> ServerStream<R, C> {
     }
 }
 
-/// A call with a stream of requests and one reply.
+/// A call with a stream of requests and one reply. Dropping it cancels the call.
+#[must_use = "dropping a stream cancels the call: keep it until the call is done"]
 pub struct ClientStream<Q, R, C> {
     s: Stream,
     codec: Arc<C>,
@@ -61,7 +63,8 @@ impl<Q, R, C: Codec<Q> + Codec<R>> ClientStream<Q, R, C> {
 }
 
 /// A call with a stream of requests and a stream of replies. `send` and `recv` may run
-/// on different tasks.
+/// on different tasks. Dropping it cancels the call.
+#[must_use = "dropping a stream cancels the call: keep it until the call is done"]
 pub struct BidiStream<Q, R, C> {
     s: Stream,
     codec: Arc<C>,

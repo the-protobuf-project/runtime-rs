@@ -20,7 +20,9 @@ const QUEUE: usize = 64;
 
 type Peers = Arc<Mutex<HashMap<SocketAddr, mpsc::Sender<Vec<u8>>>>>;
 
-/// Binds one UDP port and gives one transport for each remote address.
+/// Binds one UDP port and gives one transport for each remote address. Dropping it stops the
+/// reader of the port.
+#[must_use = "dropping a listener closes the port: keep it while peers are accepted"]
 pub struct Listener {
     sock: Arc<UdpSocket>,
     peers: Peers,
@@ -30,6 +32,7 @@ pub struct Listener {
 
 /// The transport of one remote address of a [`Listener`]. Closing it frees the
 /// address, so that the next datagram from it makes a new peer.
+#[must_use = "dropping a peer frees its address: hand it to connect or keep it"]
 pub struct Peer {
     sock: Arc<UdpSocket>,
     addr: SocketAddr,

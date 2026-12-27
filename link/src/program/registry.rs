@@ -95,7 +95,9 @@ impl Registry {
     }
 }
 
-/// The messages of one topic. It ends when the link closes; dropping it unsubscribes.
+/// The messages of one topic. It ends when the link closes; dropping it unsubscribes, so keep
+/// it as long as the messages are wanted.
+#[must_use = "dropping a subscription unsubscribes: keep it and read it"]
 pub struct Subscription {
     rx: mpsc::Receiver<Delivery>,
 }
@@ -107,7 +109,20 @@ impl Subscription {
     }
 }
 
-/// A method being served. Dropping it, or calling [`Stop::stop`], ends the service.
+/// A method being served. Dropping it, or calling [`Stop::stop`], ends the service, so keep
+/// it as long as the method is to be served: `let _ = link.serve(..)` drops it on the spot and
+/// serves nothing, while `let _stop = ..` keeps it. The compiler warns of an unused one
+/// (`link.serve(..)?;`) but not of one bound to `_`.
+///
+/// ```compile_fail
+/// # #![deny(unused_must_use)]
+/// # use link::program::{Link, LinkError, Method, from_fn};
+/// # fn serve(link: &dyn Link, method: Method) -> Result<(), LinkError> {
+/// link.serve(method, from_fn(|r| async move { Ok(r) }))?; // the guard is dropped at once
+/// # Ok(())
+/// # }
+/// ```
+#[must_use = "the method is served only while this guard is kept: bind it to a name (let _stop = ..), not to _ and not to nothing"]
 pub struct Stop {
     reg: Arc<Mutex<Registry>>,
     key: Key,

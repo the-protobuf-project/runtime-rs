@@ -23,7 +23,8 @@ pub trait Link: Send + Sync {
     /// Calls a method and waits for the reply. Dropping the future cancels the call.
     async fn call(&self, method: Method, request: &[u8]) -> Result<Vec<u8>, LinkError>;
 
-    /// Serves a method until the returned [`Stop`] is dropped.
+    /// Serves a method until the returned [`Stop`] is dropped: keep the guard in a variable,
+    /// `let _ = link.serve(..)` serves nothing.
     fn serve(&self, method: Method, handler: Arc<dyn Handler>) -> Result<Stop, LinkError>;
 
     /// Starts a streaming call (spec 7.7). `request` is the payload of the REQUEST: the
@@ -32,7 +33,8 @@ pub trait Link: Send + Sync {
     /// deadline of the method covers the whole stream; dropping the [`Stream`] cancels it.
     async fn open_stream(&self, method: Method, request: &[u8]) -> Result<Stream, LinkError>;
 
-    /// Serves a streaming method until the returned [`Stop`] is dropped.
+    /// Serves a streaming method until the returned [`Stop`] is dropped (keep the guard, as
+    /// for [`Link::serve`]).
     fn serve_stream(
         &self,
         method: Method,
