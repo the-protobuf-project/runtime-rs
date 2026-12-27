@@ -9665,6 +9665,8 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "prost",
+ "prost-reflect",
+ "prost-types",
  "rustix 1.1.6",
  "tokio",
 ]

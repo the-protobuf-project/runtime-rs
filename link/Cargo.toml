@@ -46,4 +46,12 @@ prost = { workspace = true, optional = true }
 [dev-dependencies]
 tokio = { workspace = true }
 prost = { workspace = true }
+# The payload types of the starter: Duration, and the descriptor set of its proto read back.
+prost-types = "0.14"
+prost-reflect = { workspace = true }
 rustix = { version = "1.1", default-features = false, features = ["std", "termios", "fs", "pty"] }
+
+# The host of the starter over UDP (examples/starter_host.rs, see examples/README.md).
+[[example]]
+name = "starter_host"
+required-features = ["program", "udp", "protobuf"]
