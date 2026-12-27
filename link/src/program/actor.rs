@@ -1,6 +1,6 @@
 //! The task that drives one core and its transport.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -8,10 +8,14 @@ use tokio::sync::{mpsc, oneshot, watch};
 use tokio::time::{Instant, sleep};
 
 use super::cmd::{Cmd, Done};
-use super::hub::{Hub, Ready};
+use super::hub::Hub;
+use super::lanes::Lanes;
+use super::op::Op;
 use super::registry::{Registry, lock};
+use super::served::Phase;
 use super::{LinkError, Snapshot};
 use crate::core::{Core, State};
+use crate::error::Status;
 use crate::transport::{Event, Transport};
 
 /// What woke the task.
@@ -19,6 +23,19 @@ enum Input {
     Transport(Option<Event>),
     Command(Option<Cmd>),
     Timer,
+}
+
+/// Who waits for the end of a call this side issued.
+pub(super) enum Waiter {
+    Unary(oneshot::Sender<Done>),
+    Stream(watch::Sender<Option<Done>>),
+}
+
+/// A call this side serves, while its handler runs.
+pub(super) struct ServedCall {
+    pub(super) phase: watch::Sender<Phase>,
+    /// Why a message of the call failed for the peer (STREAM_FAILED): the REPLY carries it.
+    pub(super) failure: Option<Status>,
 }
 
 /// The task: owns the core, the transport and everything a call waits on.
@@ -30,16 +47,17 @@ pub(super) struct Actor<T> {
     pub(super) own: bool,
     pub(super) start: Instant,
     pub(super) state: watch::Sender<Snapshot>,
-    pub(super) waiters: HashMap<u32, oneshot::Sender<Done>>,
+    pub(super) waiters: HashMap<u32, Waiter>,
+    pub(super) served: HashMap<u32, ServedCall>,
     pub(super) acks: Vec<(usize, oneshot::Sender<Result<(), LinkError>>)>,
-    /// Publishes and calls the core refused with WOULD_BLOCK, in order, until the core can take them.
-    pub(super) parked: VecDeque<Cmd>,
+    /// The sends the core refused for now, in order (spec 7.7, queued sends and credit).
+    pub(super) lanes: Lanes<Op>,
     pub(super) buf: Vec<u8>,
     pub(super) reg: Arc<Mutex<Registry>>,
 }
 
 impl<T: Transport> Actor<T> {
-    fn now(&self) -> u64 {
+    pub(super) fn now(&self) -> u64 {
         self.start.elapsed().as_millis() as u64
     }
 
@@ -72,11 +90,9 @@ impl<T: Transport> Actor<T> {
                 }
                 Input::Command(Some(c)) => self.on_command(c, now),
             }
-            self.retry_parked(now);
-            if self.pump(now).await.is_err() {
+            if self.settle(now).await.is_err() {
                 break;
             }
-            self.route();
         }
         if self.own {
             let _ = self.t.close().await;
@@ -99,6 +115,19 @@ impl<T: Transport> Actor<T> {
         };
     }
 
+    /// Routes what the core reported, tries the sends that wait, and sends what the core
+    /// has, until a step leaves nothing to route.
+    async fn settle(&mut self, now: u64) -> Result<(), ()> {
+        loop {
+            self.route();
+            self.retry(now);
+            self.pump(now).await?;
+            if !self.core.listener().dirty() {
+                return Ok(());
+            }
+        }
+    }
+
     /// Sends what the core has to send.
     async fn pump(&mut self, now: u64) -> Result<(), ()> {
         while let Ok(Some(n)) = self.core.poll_send(&mut self.buf, now) {
@@ -107,57 +136,20 @@ impl<T: Transport> Actor<T> {
         Ok(())
     }
 
-    /// Hands out what the core reported: results to their callers, requests to
-    /// their handlers, and the state to whoever watches it.
-    fn route(&mut self) {
-        for r in std::mem::take(&mut self.core.listener().ready) {
-            self.finish_call(r);
-        }
-        for p in std::mem::take(&mut self.core.listener().pending) {
-            let Some(tx) = self.weak.upgrade() else {
-                continue;
-            };
-            tokio::spawn(async move {
-                let (status, payload) = match p.handler.handle(p.payload).await {
-                    Ok(payload) => (0, payload),
-                    Err(s) => (u32::from(s.0), Vec::new()),
-                };
-                let _ = tx.send(Cmd::Reply {
-                    call_id: p.call_id,
-                    status,
-                    payload,
-                });
-            });
-        }
-        let state = self.core.state();
-        self.state.send_if_modified(|s| {
-            let changed = s.state != state;
-            s.state = state;
-            changed
-        });
-    }
-
-    fn finish_call(&mut self, r: Ready) {
-        let ok = r.status.0 == 0;
-        if r.call_id == 0 {
-            if let Some(i) = self.acks.iter().position(|(c, _)| *c == r.channel) {
-                let (_, tx) = self.acks.remove(i);
-                let _ = tx.send(if ok {
-                    Ok(())
-                } else {
-                    Err(LinkError::Status(r.status))
-                });
-            }
-        } else if let Some(tx) = self.waiters.remove(&r.call_id) {
-            let _ = tx.send(if ok { Ok(r.payload) } else { Err(r.status) });
-        }
-    }
-
     /// Fails everything that waits and tells the handles the link has ended.
     fn finish(&mut self) {
         lock(&self.reg).close();
+        for o in self.lanes.take_where(|_| true) {
+            o.fail(LinkError::Closed);
+        }
         self.waiters.clear();
-        self.parked.clear();
+        for (_, sc) in self.served.drain() {
+            sc.phase
+                .send_replace(Phase::Over(super::served::Over::Closed));
+        }
+        let hub = self.core.listener();
+        hub.items.clear();
+        hub.served_items.clear();
         self.acks.clear();
         self.state.send_replace(Snapshot {
             state: State::Closed,

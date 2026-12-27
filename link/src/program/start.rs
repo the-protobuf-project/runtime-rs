@@ -1,6 +1,6 @@
 //! Connect and Use: the two ways to start a link on a transport.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use tokio::sync::{broadcast, mpsc, watch};
@@ -8,15 +8,17 @@ use tokio::time::Instant;
 
 use super::actor::Actor;
 use super::hub::Hub;
+use super::lanes::Lanes;
 use super::registry::Registry;
 use super::session::Session;
-use super::{Link, LinkError, Snapshot};
+use super::{DEFAULT_STREAM_WINDOW, Link, LinkError, STREAM_WINDOW_OFF, Snapshot};
 use crate::core::{Config, Core, State};
 use crate::transport::Transport;
 
 /// Starts a link on `transport` and owns it: `close` closes the transport. It returns
 /// when the task runs, not when the session is open (see [`Link::wait_open`]). It needs
-/// a tokio runtime.
+/// a tokio runtime. A `stream_window` of 0 in `cfg` is [`DEFAULT_STREAM_WINDOW`]; to
+/// turn streaming off set [`STREAM_WINDOW_OFF`].
 pub fn connect<T: Transport + 'static>(
     transport: T,
     cfg: Config,
@@ -36,9 +38,15 @@ pub fn using<T: Transport + 'static>(
 
 fn start<T: Transport + 'static>(
     transport: T,
-    cfg: Config,
+    mut cfg: Config,
     own: bool,
 ) -> Result<Arc<dyn Link>, LinkError> {
+    cfg.stream_window = match cfg.stream_window {
+        0 => DEFAULT_STREAM_WINDOW,
+        STREAM_WINDOW_OFF => 0,
+        n => n,
+    };
+    let window = cfg.stream_window;
     let reg = Arc::new(Mutex::new(Registry::default()));
     let (events, _) = broadcast::channel(64);
     let seed = std::time::SystemTime::now()
@@ -48,7 +56,11 @@ fn start<T: Transport + 'static>(
         reg: reg.clone(),
         ready: Vec::new(),
         pending: Vec::new(),
+        seen: Vec::new(),
         events: events.clone(),
+        items: HashMap::new(),
+        served_items: HashMap::new(),
+        window,
         nonce: seed,
     };
     let core = Core::new(cfg, transport.facts(), hub).map_err(LinkError::Config)?;
@@ -67,8 +79,9 @@ fn start<T: Transport + 'static>(
         start: Instant::now(),
         state: state_tx,
         waiters: HashMap::new(),
+        served: HashMap::new(),
         acks: Vec::new(),
-        parked: VecDeque::new(),
+        lanes: Lanes::default(),
         buf,
         reg: reg.clone(),
     };
@@ -78,5 +91,6 @@ fn start<T: Transport + 'static>(
         reg,
         state,
         events,
+        window,
     }))
 }

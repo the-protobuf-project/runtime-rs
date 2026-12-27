@@ -35,4 +35,5 @@ impl Rng {
 
 #[cfg(feature = "tokio")]
 pub mod node;
+pub mod prog;
 pub mod rig;

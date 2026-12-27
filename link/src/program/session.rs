@@ -5,15 +5,18 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use tokio::sync::{broadcast, mpsc, oneshot, watch};
+use tokio::time::{Instant, timeout_at};
 
 use super::cmd::Cmd;
-use super::registry::{Registry, lock};
+use super::op::{Body, Fin, Op};
+use super::registry::Registry;
+use super::registry::{Route, lock};
 use super::{
-    DEFAULT_DEADLINE, Handler, Link, LinkError, MAX_DEADLINE, Method, Snapshot, Stop, Subscription,
-    Topic,
+    DEFAULT_DEADLINE, Handler, Link, LinkError, MAX_DEADLINE, Method, Snapshot, Stop, Stream,
+    StreamHandler, Subscription, Topic,
 };
 use crate::core::{Counters, Event, PeerInfo, State};
-use crate::error::Status;
+use crate::error::{Error, Status};
 
 /// The handle of a link that runs on its own task.
 pub struct Session {
@@ -21,6 +24,8 @@ pub struct Session {
     pub(super) reg: Arc<Mutex<Registry>>,
     pub(super) state: watch::Receiver<Snapshot>,
     pub(super) events: broadcast::Sender<Event>,
+    /// The stream window of this side: the size of the queue of a stream's items.
+    pub(super) window: usize,
 }
 
 /// Cancels a call whose future was dropped before it ended.
@@ -38,6 +43,16 @@ impl Drop for CancelOnDrop<'_> {
     }
 }
 
+/// The end of the deadline of a call that starts now.
+fn deadline_at(d: Duration) -> Instant {
+    let d = if d.is_zero() {
+        DEFAULT_DEADLINE
+    } else {
+        d.min(MAX_DEADLINE)
+    };
+    Instant::now() + d
+}
+
 impl Session {
     fn send(&self, c: Cmd) -> Result<(), LinkError> {
         self.tx.send(c).map_err(|_| LinkError::Closed)
@@ -48,28 +63,37 @@ impl Session {
         self.send(make(tx))?;
         rx.await.map_err(|_| LinkError::Closed)
     }
-}
 
-fn deadline_ms(d: Duration) -> u32 {
-    let d = if d.is_zero() {
-        DEFAULT_DEADLINE
-    } else {
-        d.min(MAX_DEADLINE)
-    };
-    d.as_millis().max(1) as u32
+    /// Posts a call and waits until the core took its REQUEST, or the deadline passed
+    /// while it waited (dropping the receiver takes it out of the queue).
+    async fn start_call(&self, m: Method, request: &[u8], fin: Fin) -> Result<u32, LinkError> {
+        let until = deadline_at(m.deadline);
+        let (started, rx) = oneshot::channel();
+        let body = Body::Call {
+            until,
+            started,
+            fin,
+        };
+        self.send(Cmd::Op(Op::new(m.channel, m.id, request.to_vec(), body)))?;
+        match timeout_at(until, rx).await {
+            Ok(Ok(r)) => r,
+            Ok(Err(_)) => Err(LinkError::Closed),
+            Err(_) => Err(LinkError::Status(Status::DEADLINE_EXCEEDED)),
+        }
+    }
 }
 
 #[async_trait]
 impl Link for Session {
     async fn publish(&self, t: Topic, payload: &[u8]) -> Result<(), LinkError> {
-        self.ask(|done| Cmd::Publish {
-            channel: t.channel,
-            id: t.id,
-            acknowledged: t.acknowledged,
-            payload: payload.to_vec(),
+        let body = |done| Body::Publish {
+            ack: t.acknowledged,
             done,
-        })
-        .await?
+        };
+        let (done, rx) = oneshot::channel();
+        let op = Op::new(t.channel, t.id, payload.to_vec(), body(done));
+        self.send(Cmd::Op(op))?;
+        rx.await.map_err(|_| LinkError::Closed)?
     }
 
     fn subscribe(&self, t: Topic) -> Result<Subscription, LinkError> {
@@ -77,17 +101,8 @@ impl Link for Session {
     }
 
     async fn call(&self, m: Method, request: &[u8]) -> Result<Vec<u8>, LinkError> {
-        let (started, started_rx) = oneshot::channel();
         let (done, done_rx) = oneshot::channel();
-        self.send(Cmd::Call {
-            channel: m.channel,
-            id: m.id,
-            deadline_ms: deadline_ms(m.deadline),
-            payload: request.to_vec(),
-            started,
-            done,
-        })?;
-        let id = started_rx.await.map_err(|_| LinkError::Closed)??;
+        let id = self.start_call(m, request, Fin::Unary(done)).await?;
         let mut guard = CancelOnDrop {
             tx: &self.tx,
             id,
@@ -97,14 +112,38 @@ impl Link for Session {
         guard.armed = false;
         match r {
             Ok(Ok(payload)) => Ok(payload),
-            Ok(Err(Status(s))) => Err(LinkError::Status(Status(s))),
+            Ok(Err(s)) => Err(LinkError::Status(s)),
             Err(_) => Err(LinkError::Closed),
         }
     }
 
     fn serve(&self, m: Method, h: Arc<dyn Handler>) -> Result<Stop, LinkError> {
         let key = (m.channel, m.id);
-        lock(&self.reg).serve(key, h)?;
+        lock(&self.reg).serve(key, Route::Unary(h))?;
+        Ok(Stop::new(self.reg.clone(), key))
+    }
+
+    async fn open_stream(&self, m: Method, request: &[u8]) -> Result<Stream, LinkError> {
+        if self.window == 0 {
+            return Err(LinkError::Core(Error::Unsupported));
+        }
+        let (items, items_rx) = mpsc::channel(self.window);
+        let (fin, fin_rx) = watch::channel(None);
+        let id = self
+            .start_call(m, request, Fin::Stream { items, fin })
+            .await?;
+        Ok(Stream::new(
+            self.tx.clone(),
+            id,
+            m.channel,
+            items_rx,
+            fin_rx,
+        ))
+    }
+
+    fn serve_stream(&self, m: Method, h: Arc<dyn StreamHandler>) -> Result<Stop, LinkError> {
+        let key = (m.channel, m.id);
+        lock(&self.reg).serve(key, Route::Stream(h))?;
         Ok(Stop::new(self.reg.clone(), key))
     }
 
@@ -135,6 +174,12 @@ impl Link for Session {
 
     async fn counters(&self) -> Result<Counters, LinkError> {
         self.ask(Cmd::Counters).await
+    }
+
+    async fn dump(&self) -> String {
+        self.ask(Cmd::Dump)
+            .await
+            .unwrap_or_else(|_| String::from("closed"))
     }
 
     async fn close(&self) -> Result<(), LinkError> {

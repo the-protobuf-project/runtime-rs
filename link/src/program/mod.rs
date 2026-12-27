@@ -7,18 +7,32 @@
 //! be called from any task and a dropped future is a cancelled call.
 //!
 //! Payloads are bytes: the codec and the schema digest are the caller's. Streaming calls
-//! are not part of this layer yet. Where a Go call takes a context, a Rust call takes
-//! none: wrap the future in `tokio::time::timeout`, or drop it.
+//! (server stream, client stream, bidi) are [`Link::open_stream`] and [`Link::serve_stream`].
+//! Where a Go call takes a context, a Rust call takes none: wrap the future in
+//! `tokio::time::timeout`, or drop it.
+//!
+//! The sends that the core refuses for now wait in a queue that follows spec 7.7, "Queued
+//! sends and credit": a send that waits for stream credit holds only the later sends of its
+//! own call, never a send of another call; a send refused for the channel or a slot holds
+//! the later sends of its channel.
 
 mod actor;
 mod cmd;
 mod commands;
+mod exec;
 mod handler;
 mod hub;
+mod lanes;
+#[cfg(test)]
+mod lanes_tests;
 mod link;
+mod op;
 mod registry;
+mod route;
+mod served;
 mod session;
 mod start;
+mod stream;
 
 use core::fmt;
 use core::time::Duration;
@@ -26,14 +40,21 @@ use core::time::Duration;
 pub use handler::{Handler, from_fn};
 pub use link::Link;
 pub use registry::{Stop, Subscription};
+pub use served::{Served, StreamHandler, stream_fn};
 pub use session::Session;
 pub use start::{connect, using};
+pub use stream::Stream;
 
 use crate::core::ConfigError;
 use crate::error::{Error, Status};
 
 /// The deadline of a call whose method states none.
 pub const DEFAULT_DEADLINE: Duration = Duration::from_secs(30);
+/// The stream window of a link whose `stream_window` is 0: items a side accepts beyond
+/// those it has consumed.
+pub const DEFAULT_STREAM_WINDOW: usize = 4;
+/// A `stream_window` that turns streaming off (0 means [`DEFAULT_STREAM_WINDOW`]).
+pub const STREAM_WINDOW_OFF: usize = usize::MAX;
 /// The longest deadline a call carries.
 pub const MAX_DEADLINE: Duration = Duration::from_millis(2_097_151);
 

@@ -4,7 +4,7 @@ use super::counter::Counter;
 use super::counters::Counters;
 use super::engine::Core;
 use super::listener::Listener;
-use super::types::PeerInfo;
+use super::types::{PeerInfo, Side};
 
 impl<L: Listener> Core<L> {
     /// What the core knows about the peer.
@@ -22,6 +22,20 @@ impl<L: Listener> Core<L> {
             rx_codec: s.rx_codec,
             stream_window: p.stream_window,
             streaming_used: p.stream_window > 0 && self.lim.stream_window > 0,
+        }
+    }
+
+    /// Whether the next ITEM (caller) or RITEM (callee) of the call has credit. A call
+    /// that is not open at this side has none. A layer that queues sends asks it, to tell
+    /// a send that waits for the peer's grant from one that waits for the channel.
+    pub fn has_credit(&self, side: Side, call_id: u32) -> bool {
+        match side {
+            Side::Caller => self
+                .open_issued(call_id)
+                .is_some_and(|i| self.calls.issued[i].stream.has_credit()),
+            Side::Callee => self
+                .handling(call_id)
+                .is_some_and(|i| self.calls.served[i].stream.has_credit()),
         }
     }
 

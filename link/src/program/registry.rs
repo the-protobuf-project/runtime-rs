@@ -6,19 +6,27 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use tokio::sync::mpsc;
 
 use super::handler::Handler;
+use super::served::StreamHandler;
 use super::{Delivery, LinkError};
 use crate::error::Error;
 
 /// How many messages a subscription holds before the core refuses more (BUSY).
-const BACKLOG: usize = 256;
+const BACKLOG: usize = 16;
 
 type Key = (usize, u32);
+
+/// What serves a method.
+#[derive(Clone)]
+pub(super) enum Route {
+    Unary(Arc<dyn Handler>),
+    Stream(Arc<dyn StreamHandler>),
+}
 
 /// The subscriptions and the handlers of one link.
 #[derive(Default)]
 pub(super) struct Registry {
     subs: HashMap<Key, Vec<mpsc::Sender<Delivery>>>,
-    handlers: HashMap<Key, Arc<dyn Handler>>,
+    routes: HashMap<Key, Route>,
     closed: bool,
 }
 
@@ -37,38 +45,52 @@ impl Registry {
         Ok(Subscription { rx })
     }
 
-    pub(super) fn serve(&mut self, key: Key, h: Arc<dyn Handler>) -> Result<(), LinkError> {
+    pub(super) fn serve(&mut self, key: Key, r: Route) -> Result<(), LinkError> {
         if self.closed {
             return Err(LinkError::Closed);
         }
-        if self.handlers.contains_key(&key) {
+        if self.routes.contains_key(&key) {
             return Err(LinkError::AlreadyServed);
         }
-        self.handlers.insert(key, h);
+        self.routes.insert(key, r);
         Ok(())
     }
 
-    pub(super) fn handler(&self, key: Key) -> Option<Arc<dyn Handler>> {
-        self.handlers.get(&key).cloned()
+    pub(super) fn route(&self, key: Key) -> Option<Route> {
+        self.routes.get(&key).cloned()
     }
 
-    /// Gives a message to every live subscription of its topic; BUSY if one is full.
+    /// Gives a message to the live subscriptions of its topic. Any number may listen and
+    /// each gets every message. An acknowledged message goes to all or to none: when
+    /// any subscription is full nobody gets it and the answer is BUSY, so the publisher
+    /// sends it again to all, and none loses it or gets it twice (the slowest subscriber
+    /// delays the acknowledgement for all). A best-effort message goes to each
+    /// subscription that has room; one that is full loses its copy. The answer is OK when
+    /// one took the message, BUSY when none did, NO_HANDLER when nobody listens.
     pub(super) fn deliver(&mut self, d: &Delivery) -> Result<(), Error> {
-        let Some(list) = self.subs.get_mut(&(d.channel, d.id)) else {
-            return Ok(());
+        let key = (d.channel, d.id);
+        let Some(list) = self.subs.get_mut(&key) else {
+            return Err(Error::NoHandler);
         };
         list.retain(|s| !s.is_closed());
-        let mut busy = false;
-        for s in list.iter() {
-            busy |= s.try_send(d.clone()).is_err();
+        if list.is_empty() {
+            self.subs.remove(&key);
+            return Err(Error::NoHandler);
         }
-        if busy { Err(Error::Busy) } else { Ok(()) }
+        if d.acknowledged && list.iter().any(|s| s.capacity() == 0) {
+            return Err(Error::Busy);
+        }
+        let mut taken = false;
+        for s in list.iter() {
+            taken |= s.try_send(d.clone()).is_ok();
+        }
+        if taken { Ok(()) } else { Err(Error::Busy) }
     }
 
     /// Ends every subscription and handler; later ones are refused.
     pub(super) fn close(&mut self) {
         self.subs.clear();
-        self.handlers.clear();
+        self.routes.clear();
         self.closed = true;
     }
 }
@@ -102,6 +124,6 @@ impl Stop {
 
 impl Drop for Stop {
     fn drop(&mut self) {
-        lock(&self.reg).handlers.remove(&self.key);
+        lock(&self.reg).routes.remove(&self.key);
     }
 }

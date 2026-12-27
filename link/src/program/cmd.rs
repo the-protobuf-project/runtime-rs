@@ -2,37 +2,27 @@
 
 use tokio::sync::oneshot;
 
-use super::LinkError;
-use crate::core::{Counters, PeerInfo};
-use crate::error::{Error, Status};
+use super::op::Op;
+use crate::core::{Counters, PeerInfo, Side};
+use crate::error::Status;
 
 /// How a call ended: the payload of an OK, or the status.
 pub(super) type Done = Result<Vec<u8>, Status>;
 
 /// A command for the task that drives the core.
 pub(super) enum Cmd {
-    Publish {
-        channel: usize,
-        id: u32,
-        acknowledged: bool,
-        payload: Vec<u8>,
-        done: oneshot::Sender<Result<(), LinkError>>,
-    },
-    Call {
-        channel: usize,
-        id: u32,
-        deadline_ms: u32,
-        payload: Vec<u8>,
-        started: oneshot::Sender<Result<u32, Error>>,
-        done: oneshot::Sender<Done>,
-    },
+    /// A send: it goes through the queue of the task.
+    Op(Op),
+    /// Cancels an issued call and ends what waits on it.
     Cancel(u32),
-    Reply {
+    /// The application took one item of the incoming stream of a call.
+    Consume {
+        side: Side,
         call_id: u32,
-        status: u32,
-        payload: Vec<u8>,
     },
     Info(oneshot::Sender<PeerInfo>),
     Counters(oneshot::Sender<Counters>),
+    /// What the task holds, for the report of a stall.
+    Dump(oneshot::Sender<String>),
     Close(oneshot::Sender<()>),
 }
