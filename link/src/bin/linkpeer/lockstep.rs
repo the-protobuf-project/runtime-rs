@@ -7,6 +7,7 @@ use link::core::Core;
 use crate::cmd::{Cmd, parse};
 use crate::exec::{call, counters_line, poll, rc};
 use crate::peer::{Init, Peer, build};
+use crate::protect;
 
 /// What a lockstep peer holds: the core, and the init it was built from.
 struct State {
@@ -20,11 +21,18 @@ impl State {
     fn run(&mut self, c: Cmd) -> (Option<String>, i32) {
         if let Cmd::Init(i) = c {
             return match build(&i, false, 0) {
-                Ok(core) => {
-                    self.buf = vec![0; core.wire_unit_size()];
-                    (self.core, self.init) = (Some(core), Some(i));
-                    (None, 0)
-                }
+                Ok(mut core) => match protect::enable(&mut core) {
+                    Ok(()) => {
+                        self.buf = vec![0; core.wire_unit_size()];
+                        (self.core, self.init) = (Some(core), Some(i));
+                        (None, 0)
+                    }
+                    // A link that cannot be protected leaves no link at all (10.3).
+                    Err(code) => {
+                        (self.core, self.init) = (None, None);
+                        (None, code)
+                    }
+                },
                 Err(code) => (None, code),
             };
         }
@@ -58,6 +66,10 @@ impl State {
                 let k = core.listener().k;
                 match build(init, false, k) {
                     Ok(mut n) => {
+                        if let Err(code) = protect::enable(&mut n) {
+                            (self.core, self.init) = (None, None);
+                            return (None, code);
+                        }
                         let nonce = n.listener().next_nonce();
                         let r = n.transport_up(nonce, t);
                         lines.append(&mut n.listener().lines);

@@ -28,6 +28,7 @@ mod lanes;
 mod lanes_tests;
 mod link;
 mod op;
+mod options;
 mod registry;
 mod reply;
 mod route;
@@ -42,13 +43,14 @@ use core::time::Duration;
 
 pub use handler::{Handler, from_fn};
 pub use link::Link;
+pub use options::Options;
 pub use registry::{Stop, Subscription};
 pub use served::{Served, StreamHandler, stream_fn};
 pub use session::Session;
-pub use start::{connect, using};
+pub use start::{connect, connect_with, using, using_with};
 pub use stream::Stream;
 
-use crate::core::ConfigError;
+use crate::core::{ConfigError, SecurityError};
 use crate::error::{Error, Status};
 
 /// The deadline of a call whose method states none.
@@ -109,6 +111,8 @@ pub enum LinkError {
     AlreadyServed,
     /// The settings are not usable.
     Config(ConfigError),
+    /// The protection of the link was refused (spec section 10.2).
+    Security(SecurityError),
     /// A value did not encode, or a payload did not decode (see `typed`).
     Codec(String),
 }
@@ -121,6 +125,7 @@ impl fmt::Display for LinkError {
             Self::Closed => f.write_str("link: closed"),
             Self::AlreadyServed => f.write_str("link: the method already has a handler"),
             Self::Config(e) => write!(f, "link: {}", e.0),
+            Self::Security(e) => e.fmt(f),
             Self::Codec(e) => write!(f, "link: codec: {e}"),
         }
     }

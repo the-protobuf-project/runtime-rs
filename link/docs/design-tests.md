@@ -26,6 +26,7 @@ file fails the test), or from the folder in `LINK_VECTORS`.
 | link | two links over a memory transport: publish, subscribe, call, deadline, cancel, serve, the 3 stream shapes, close; a unary handler dropped when its call ends | `tests/program_*.rs`, `tests/program_unary_end.rs` |
 | bad link | 10,000 messages over a memory transport with drop, repeat, reorder, delay, corrupt from a seed | `tests/soak` |
 | interop | the peer of `interop.md`: lockstep with the C peer in both roles, then real time over UDP (the orchestrator is in runtime-cpp; the tests here run two Rust peers, and the Go peer with `LINK_GO_PEER`) | `tests/interop_peer*.rs` |
+| security | primitives against published vectors, the Noise object against the cacophony entry, the handshake and SEALED packets over the memory pair (wrong key, altered bytes, replay, failing interface, downgrade, unit floor), the program layer, and the protected peer | `tests/primitives`, `noise_vector.rs`, `security_*.rs`, `program_security.rs`, `interop_peer_sec.rs` |
 | starter | the host of the starter against a Rust device over the memory transport; the generated copies against the golden files of the plugin; the payload types against the descriptor set | `tests/starter` |
 
 ## Gates

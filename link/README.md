@@ -16,9 +16,8 @@ agree on the wire.
 - [The transports](#the-transports)
 - [Errors](#errors)
 - [The generated service code and the starter](#the-generated-service-code-and-the-starter)
-- [What is tested](#what-is-tested)
-- [What is not built](#what-is-not-built)
-- [Diagrams wanted](#diagrams-wanted)
+- [Security](#security) and [what is tested](#what-is-tested)
+- [What is not built](#what-is-not-built) and [diagrams wanted](#diagrams-wanted)
 
 ## Install
 
@@ -39,7 +38,7 @@ The package is `tpp-link` and the library is imported as `link`. It is not publi
 | `memory` | `memory` | A wire of two ends in one process, with drop, repeat, reorder, delay and corruption from a seed |
 | `udp` | `udp` | Datagrams: `Udp::connect`, `Udp::using` and `Listener` |
 | `serial` | `serial` | A tty as a byte stream on macOS and Linux, termios through `rustix`, no `unsafe` |
-| `program` | `program` | `connect` and `using`: a task that owns the core and the transport, and the `Link` handle |
+| `program` | `program` | `connect` and `using` (`connect_with` and `using_with` take `Options`, such as the protection): a task that owns the core and the transport, and the `Link` handle |
 | `codec` | `protobuf` for `Prost` | `Codec<T>` and `Raw`; `Prost` is protobuf (codec id 1) on `prost` |
 
 `std` is a default feature. `wire` and `core` build without it. The binary `linkpeer` is the peer
@@ -171,6 +170,12 @@ the link repository (a topic, a call and a server stream), as the Go runtime has
 - a Rust device on the generated code of the role device, tested with the host over the memory
   transport (`cargo test -p tpp-link --all-features --test starter`).
 
+## Security
+
+A link may be protected with a pre-shared key (spec section 10); off by default, it is then as it was.
+**This design has not had an independent review; a product must not rely on it before one.** Nothing
+here is called secure. `docs/security.md` has the example, the crates and what to review first.
+
 ## What is tested
 
 - The shared vectors (`testdata/vectors`, copied with a sha256 list): 1665 cases, 1665 passed,
@@ -181,7 +186,7 @@ the link repository (a topic, a call and a server stream), as the Go runtime has
   the mild and harsh profiles of the memory wire with a watchdog.
 - Interop, reported with the interop peer `linkpeer` and not run again for this guide: against the C
   peer and the Go peer, 16 of 16 and 10 of 10 runs each way (lockstep and real time over UDP), and the
-  harsh run of 10,000 messages. `LINK_GO_PEER` adds the Go peer to the tests.
+  harsh run of 10,000 messages. `LINK_GO_PEER` adds the Go peer to the tests. A protected `linkpeer` ran by hand against the protected C peer (`docs/security.md` section 14).
 
 ## What is not built
 
@@ -189,8 +194,7 @@ Bluetooth, CAN and MQTT transports.
 
 ## Diagrams wanted
 
-Not drawn yet, as brand-kit SVGs with a `.diagram.ts` in `docs/assets`: the layers (wire, core,
-program, transports); the owner task with its channels; the open path of a session; a call with its
-deadline and cancel; credit and consume on a stream; the starter's host and device on the roles.
+Not drawn yet, as brand-kit SVGs with a `.diagram.ts` in `docs/assets`: the layers; the owner task;
+the open path; a call with deadline and cancel; credit and consume; the starter's host and device.
 
 See `DESIGN.md` for the decisions and `docs/` for the design of the core, the program layer and the tests.

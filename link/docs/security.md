@@ -70,7 +70,14 @@ X25519 with a chosen private key (the vectors need fixed ephemeral keys): `curve
 
 ## 12. Program layer and interop
 
-`Options` of `connect` and `using` get `security(Security)`; the events of section 8 are values of the event enum of the layer; the peer binary `linkpeer` takes `--key HEX64`, `--key-id N` and `--wrong-key` and prints `event SECURITY_REFUSED STATUS`, `event SECURITY_DIFFERS 0` and `event LOST 7` as docs/interop.md says.
+`program::Options` has `security(Security)`, and `connect_with` and `using_with` take it (`connect` and `using` are as they were, a plain link). `LinkError::Security` is the refusal of `enable_security`. The events of section 8 are the `Event` values of `Link::events` (`SecurityRefused` with the final ACK status, `SecurityDiffers`, `Lost` with the cause `Security`); a refused handshake leaves the session ESTABLISHED, so `wait_open` keeps waiting until the link ends, and a program gives it a timeout. The peer binary `linkpeer` takes `--key HEX64`, `--key-id N` and `--wrong-key` and prints `event SECURITY_REFUSED STATUS`, `event SECURITY_DIFFERS 0` and `event LOST 7` as docs/interop.md says; without the feature `provider` it exits with 2 on `--key`, and with `--udp` it takes none of the three.
+
+```rust,ignore
+let keys = |id: u8| (id == 7).then_some(KEY); // KEY: [u8; 32], the pre-shared key
+let options = Options::new().security(Security::new(Provider::new()?, 7, keys));
+let link = connect_with(transport, config, options)?;
+// A refused handshake is an Event SecurityRefused on link.events(); the session never opens.
+```
 
 ## 13. Test plan
 
@@ -82,7 +89,7 @@ X25519 with a chosen private key (the vectors need fixed ephemeral keys): `curve
 
 ## 14. State
 
-Built and tested: the trait and the provider (nine primitive tests), the Noise object (the cacophony entry passes byte for byte, in `tests/noise_vector.rs`), the handshake and SEALED packets in the core, and the vector runner: `security.linkvec` 196 of 196 and `security_streaming.linkvec` 2 of 2 with `--all-features`; `docs/vector-status.md` has the table. The negative tests over the memory pair are in `tests/security_handshake.rs`, `security_sealed.rs`, `security_faults.rs` and `security_modes.rs` (a harness in `tests/common/sec.rs` checks every unit that a required side sends, and `tests/common/faulty.rs` fails the interface on demand). Not yet built: the program layer and the peer options (section 12 and section 13, item 5).
+Built and tested: the trait and the provider (nine primitive tests), the Noise object (the cacophony entry passes byte for byte, in `tests/noise_vector.rs`), the handshake and SEALED packets in the core, and the vector runner: `security.linkvec` 196 of 196 and `security_streaming.linkvec` 2 of 2 with `--all-features`; `docs/vector-status.md` has the table. The negative tests over the memory pair are in `tests/security_handshake.rs`, `security_sealed.rs`, `security_faults.rs` and `security_modes.rs` (a harness in `tests/common/sec.rs` checks every unit that a required side sends, and `tests/common/faulty.rs` fails the interface on demand). The program layer is `tests/program_security.rs` (two protected links over the memory wire open and carry a call and an acknowledged publish; a wrong key and a plain peer never open and the events say why), and the peer options are `tests/interop_peer_sec.rs` (the exit code 2 cases, two protected peers, a wrong key, one side off). By hand, with the C peer and orchestrator of runtime-cpp that were built on 2026-12-28 after its protected-peer commit (no Bazel was run), against `linkpeer --key`: protected lockstep mild and harsh, both ways round (C as A and Rust as A), 3 seeds of 500 messages at `--mtu 64`, all passed; harsh with `--restarts 1`; `--scenario all` protected both ways, 22 of 22; `sec-wrong-key` and `sec-one-side-off` in every order, all passed; the lockstep runs with a wrong key and with one side off ended as they must (exit 1, a FAIL line); `--streams` mild and harsh protected; a protected Rust pair on `reorder-heavy`. Not run: over UDP (the real-time profile takes no key), hardware.
 
 Where the code made a choice that the spec leaves to the runtime:
 

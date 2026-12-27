@@ -24,7 +24,6 @@ impl<F: FnMut(u8) -> Option<Key> + Send> KeyLookup for F {
 /// makes the side required (spec section 10.2); nothing else does.
 ///
 /// **This design needs an independent review before a product relies on it** (spec section 10).
-#[allow(dead_code)] // read by the handshake, the next step
 pub struct Security {
     pub(super) crypto: Box<dyn Crypto>,
     pub(super) key_id: u8,

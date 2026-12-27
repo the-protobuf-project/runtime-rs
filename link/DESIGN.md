@@ -69,7 +69,8 @@ Rules of the tree:
 | Subscriptions: many on a topic, all or none for an acknowledged message | `src/program/registry.rs` | `tests/program_subs.rs` |
 | Codecs (`Raw`, `Prost` behind `protobuf`) and the typed functions | `src/codec`, `src/program/typed` | `tests/program_typed.rs` |
 | The soak over the mild and harsh profiles, with a watchdog | `tests/soak` | itself: `LINK_SOAK_SEED`, `LINK_SOAK_PLAN=standard` |
-| The interop peer, lockstep and real time over UDP | `src/bin/linkpeer` | `tests/interop_peer.rs`, `interop_peer_rt.rs`; `LINK_GO_PEER` adds the Go peer |
+| The interop peer, lockstep and real time over UDP; `--key`, `--key-id`, `--wrong-key` for a protected peer (lockstep only) | `src/bin/linkpeer` | `tests/interop_peer.rs`, `interop_peer_rt.rs`, `interop_peer_sec.rs`; `LINK_GO_PEER` adds the Go peer |
+| The protection in the program layer: `Options::security`, `connect_with`, `using_with` | `src/program/options.rs`, `start.rs` | `tests/program_security.rs` |
 
 The peer has no bad link of its own (`--bad` exits with 2): run the orchestrator with `--profile none` in real time, as for the Go peer.
 

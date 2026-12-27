@@ -9,6 +9,7 @@ use tokio::time::Instant;
 use super::actor::Actor;
 use super::hub::Hub;
 use super::lanes::Lanes;
+use super::options::Options;
 use super::registry::Registry;
 use super::session::Session;
 use super::{DEFAULT_STREAM_WINDOW, Link, LinkError, STREAM_WINDOW_OFF, Snapshot};
@@ -23,7 +24,16 @@ pub fn connect<T: Transport + 'static>(
     transport: T,
     cfg: Config,
 ) -> Result<Arc<dyn Link>, LinkError> {
-    start(transport, cfg, true)
+    start(transport, cfg, Options::new(), true)
+}
+
+/// As [`connect`], with the [`Options`] of the program, such as the protection of the link.
+pub fn connect_with<T: Transport + 'static>(
+    transport: T,
+    cfg: Config,
+    options: Options,
+) -> Result<Arc<dyn Link>, LinkError> {
+    start(transport, cfg, options, true)
 }
 
 /// Starts a link on a transport made over a resource the program keeps, such as
@@ -33,12 +43,22 @@ pub fn using<T: Transport + 'static>(
     transport: T,
     cfg: Config,
 ) -> Result<Arc<dyn Link>, LinkError> {
-    start(transport, cfg, false)
+    start(transport, cfg, Options::new(), false)
+}
+
+/// As [`using`], with the [`Options`] of the program, such as the protection of the link.
+pub fn using_with<T: Transport + 'static>(
+    transport: T,
+    cfg: Config,
+    options: Options,
+) -> Result<Arc<dyn Link>, LinkError> {
+    start(transport, cfg, options, false)
 }
 
 fn start<T: Transport + 'static>(
     transport: T,
     mut cfg: Config,
+    options: Options,
     own: bool,
 ) -> Result<Arc<dyn Link>, LinkError> {
     cfg.stream_window = match cfg.stream_window {
@@ -63,7 +83,10 @@ fn start<T: Transport + 'static>(
         window,
         nonce: seed,
     };
-    let core = Core::new(cfg, transport.facts(), hub).map_err(LinkError::Config)?;
+    let mut core = Core::new(cfg, transport.facts(), hub).map_err(LinkError::Config)?;
+    if let Some(s) = options.security {
+        core.enable_security(s).map_err(LinkError::Security)?;
+    }
     let (tx, rx) = mpsc::unbounded_channel();
     let (state_tx, state) = watch::channel(Snapshot {
         state: State::Closed,

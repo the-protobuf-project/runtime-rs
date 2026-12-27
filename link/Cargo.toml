@@ -92,6 +92,16 @@ required-features = ["provider"]
 name = "security_modes"
 required-features = ["provider"]
 
+# The protected peer binary, over two processes (docs/interop.md section 10).
+[[test]]
+name = "interop_peer_sec"
+required-features = ["provider"]
+
+# The program layer with the protection of the link.
+[[test]]
+name = "program_security"
+required-features = ["provider", "program", "memory"]
+
 # The Noise object alone against the cacophony entry (testdata/noise), before Link's handshake uses it.
 [[test]]
 name = "noise_vector"
