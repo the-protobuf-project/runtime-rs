@@ -1,4 +1,4 @@
-//! Typed calls: the byte functions of the [`Link`](super::Link) with a [`Codec`] on top.
+//! Typed calls: the byte functions of the [`Link`](super::Link) with a [`Codec`](crate::codec::Codec) on top.
 //!
 //! One codec value serves a method: it encodes the request and decodes the reply, so a
 //! protobuf program passes [`Prost`](crate::codec::Prost) for every message type. A

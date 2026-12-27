@@ -51,3 +51,14 @@ pub mod transport;
 #[cfg(feature = "udp")]
 pub mod udp;
 pub mod wire;
+
+/// The README's Rust snippets, compiled as doctests so the guide cannot drift from the API.
+#[cfg(all(
+    doctest,
+    feature = "program",
+    feature = "udp",
+    feature = "memory",
+    feature = "protobuf"
+))]
+#[doc = include_str!("../README.md")]
+pub struct ReadmeDoctests;

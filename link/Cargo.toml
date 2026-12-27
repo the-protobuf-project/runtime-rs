@@ -4,17 +4,18 @@ version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Link, a message link between devices and anything else: the wire format and the state machine, no_std, driven by the vectors every Link runtime passes"
+description = "Link, a message link between devices and anything else: publish, call and streams over UDP, serial or any byte transport, on a no_std core that passes the shared vectors"
 repository = "https://github.com/the-protobuf-project/runtime-rs"
 keywords = ["link", "embedded", "no-std", "protocol", "iot"]
 categories = ["embedded", "network-programming", "no-std"]
-# Not published until the transports and the program layer exist.
+readme = "README.md"
+# Not published until security exists (the next package) and the first release is cut.
 publish = false
 
 # Consumed by tools/docgen to build the README's "Go source" column.
 [package.metadata.docgen]
 go-source = "runtime-go/link"
-use-for = "Link messages between devices and anything else: the Link wire format and state machine, no_std"
+use-for = "Link messages between devices and anything else: publish, call and stream over UDP, serial or any byte transport, on a no_std core that passes the shared vectors"
 
 [lib]
 name = "link"

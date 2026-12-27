@@ -22,9 +22,10 @@ file fails the test), or from the folder in `LINK_VECTORS`.
 | wire | CRC check value `CBF43926` against a bitwise reference written in the test, COBS round trips and the canonical form, the splitter on split input, varints (minimal, maximal, bad), packets and headers round trip, every drop reason | `tests/wire_*.rs` |
 | wire, fuzz | a deterministic generator (xorshift, fixed seeds) feeds random and mutated bytes to every parser: never a panic, a round trip when it accepts, the splitter gives the same frames for any split of the input | `tests/wire_fuzz.rs` |
 | core | the vectors; scripted tests that are not vectors: the counters add up, `next_deadline` is exact, two cores talk to each other over a lossless wire | `tests/vectors`, `tests/core_pair.rs` |
-| link | two links over a memory transport: publish, subscribe, call, deadline, cancel, serve, the 3 stream shapes, session loss, close in every state (next package) | next package |
-| bad link | 10,000 messages over a memory transport with drop, repeat, reorder, delay, corrupt from a seed (next package) | next package |
-| interop | the peer of `interop.md`: lockstep with the C peer in both roles, then real time over UDP (next package; the orchestrator is in runtime-cpp and is not run here) | next package |
+| link | two links over a memory transport: publish, subscribe, call, deadline, cancel, serve, the 3 stream shapes, close; a unary handler dropped when its call ends | `tests/program_*.rs`, `tests/program_unary_end.rs` |
+| bad link | 10,000 messages over a memory transport with drop, repeat, reorder, delay, corrupt from a seed | `tests/soak` |
+| interop | the peer of `interop.md`: lockstep with the C peer in both roles, then real time over UDP (the orchestrator is in runtime-cpp; the tests here run two Rust peers, and the Go peer with `LINK_GO_PEER`) | `tests/interop_peer*.rs` |
+| starter | the host of the starter against a Rust device over the memory transport; the generated copies against the golden files of the plugin; the payload types against the descriptor set | `tests/starter` |
 
 ## Gates
 
