@@ -9671,6 +9671,7 @@ dependencies = [
  "prost-types",
  "ring",
  "rustix 1.1.6",
+ "serde_json",
  "subtle",
  "tokio",
  "zeroize",

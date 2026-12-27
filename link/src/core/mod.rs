@@ -64,6 +64,7 @@ pub use counters::Counters;
 pub use engine::Core;
 pub use events::{Completion, Event, EventCode, Item, Message, Request};
 pub use listener::{Command, Later, Listener};
+pub use security::noise;
 pub use security::{
     Crypto, CryptoError, KEY_SIZE, Key, KeyLookup, KeyPair, NONCE_SIZE, SECURITY_COUNTER_NAMES,
     Security, SecurityCounter, SecurityError, TAG_SIZE,

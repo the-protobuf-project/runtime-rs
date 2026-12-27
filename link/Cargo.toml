@@ -65,11 +65,18 @@ prost = { workspace = true }
 # The payload types of the starter: Duration, and the descriptor set of its proto read back.
 prost-types = "0.14"
 prost-reflect = { workspace = true }
+# Reads the Noise test vector (testdata/noise).
+serde_json = { workspace = true }
 rustix = { version = "1.1", default-features = false, features = ["std", "termios", "fs", "pty"] }
 
 # The primitives of the provider against published vectors (feature `provider`).
 [[test]]
 name = "primitives"
+required-features = ["provider"]
+
+# The Noise object alone against the cacophony entry (testdata/noise), before Link's handshake uses it.
+[[test]]
+name = "noise_vector"
 required-features = ["provider"]
 
 # The host of the starter over UDP (examples/starter_host.rs, see examples/README.md).

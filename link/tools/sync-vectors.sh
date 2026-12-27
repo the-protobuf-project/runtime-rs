@@ -4,8 +4,8 @@
 #
 # usage: tools/sync-vectors.sh PATH-TO-LINK-CHECKOUT
 #
-# Only the *.linkvec files of PATH/vectors are copied (the generators and the
-# third-party files stay behind). The vector test fails on a file that is
+# Only the *.linkvec files of PATH/vectors and the files of PATH/vectors/noise are copied (the
+# generators and the third-party files stay behind). The vector test fails on a file that is
 # missing from the list, missing on disk, or whose sha256 differs from the list.
 set -eu
 
@@ -19,6 +19,10 @@ dest="$here/testdata/vectors"
 mkdir -p "$dest"
 rm -f "$dest"/*.linkvec "$dest"/SHA256SUMS
 cp "$1"/vectors/*.linkvec "$dest"/
+# The Noise entry (data of the cacophony project, never edited) goes with its own checksum list.
+noise="$here/testdata/noise"
+mkdir -p "$noise"
+cp "$1"/vectors/noise/cacophony-*.json "$1"/vectors/noise/SHA256SUMS "$1"/vectors/noise/README.md "$noise"/
 
 cd "$dest"
 if command -v shasum >/dev/null 2>&1; then

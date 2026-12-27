@@ -9,6 +9,9 @@
 
 mod config;
 mod crypto;
+mod hkdf;
+pub mod noise;
+mod noise_sym;
 
 pub use config::{KeyLookup, SECURITY_COUNTER_NAMES, Security, SecurityCounter, SecurityError};
 pub use crypto::{Crypto, CryptoError, KEY_SIZE, Key, KeyPair, NONCE_SIZE, TAG_SIZE};

@@ -33,6 +33,8 @@ impl Rng {
     }
 }
 
+#[cfg(feature = "provider")]
+pub mod crypto;
 #[cfg(feature = "tokio")]
 pub mod node;
 pub mod peer;
