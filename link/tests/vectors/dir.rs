@@ -5,7 +5,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::blocks;
-use crate::model::{Case, Kind, Outcome, SKIP_NOT_IMPLEMENTED, Summary};
+use crate::model::{Case, Kind, LinkCase, Outcome, SKIP_NOT_IMPLEMENTED, SKIP_SECURITY, Summary};
+use crate::run;
 use crate::sha256;
 
 /// The checksum list that sits next to the vector files.
@@ -64,8 +65,30 @@ pub fn run_case(c: &Case) -> Outcome {
                 c.file, c.line, c.name
             )),
         },
-        Kind::Link => Outcome::Skip(SKIP_NOT_IMPLEMENTED),
+        Kind::Link(lc) if lc.spec.security => Outcome::Skip(SKIP_SECURITY),
+        Kind::Link(lc) => {
+            let key = format!("{}/{}", c.file, c.name);
+            match run::run_case(lc, &key) {
+                Ok(()) => Outcome::Pass,
+                Err((at, msg)) => Outcome::Fail(failure(c, lc, at, &msg)),
+            }
+        }
     }
+}
+
+/// The failure message of a link case: file, line, case, what failed, the step.
+fn failure(c: &Case, lc: &LinkCase, at: Option<usize>, msg: &str) -> String {
+    let Some(s) = at.map(|i| &lc.steps[i]) else {
+        return format!("{}:{}: case {}: {msg}", c.file, c.line, c.name);
+    };
+    let line = s.from.as_ref().map_or(s.line, |f| f.1);
+    format!(
+        "{}:{line}: case {}: {msg} | step '{}' ({})",
+        c.file,
+        c.name,
+        s.text,
+        s.place()
+    )
 }
 
 /// Runs every case of one file.

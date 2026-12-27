@@ -26,6 +26,32 @@ pub fn hex_bytes(s: &str) -> Result<Vec<u8>, String> {
         .collect()
 }
 
+/// Reads a decimal number that fits 64 bits.
+pub fn dec_u64(s: &str) -> Result<u64, String> {
+    if s.is_empty() || !s.bytes().all(|c| c.is_ascii_digit()) {
+        return Err(format!("not a decimal number: {s:?}"));
+    }
+    s.parse().map_err(|_| format!("too large: {s:?}"))
+}
+
+/// Reads a decimal number that fits an int32.
+pub fn num(s: &str) -> Result<usize, String> {
+    let v = dec_u64(s)?;
+    if v > i32::MAX as u64 {
+        return Err(format!("too large: {s:?}"));
+    }
+    Ok(v as usize)
+}
+
+/// Reads 0 or 1.
+pub fn flag(s: &str) -> Result<bool, String> {
+    match s {
+        "0" => Ok(false),
+        "1" => Ok(true),
+        _ => Err(format!("expected 0 or 1: {s:?}")),
+    }
+}
+
 /// Reads a nonce, digest or crc: 8 upper-case hex digits.
 pub fn hex32(s: &str) -> Result<u32, String> {
     if s.len() != 8
@@ -68,6 +94,16 @@ impl Args {
             self.errs.push(format!("missing key {k}"));
             String::new()
         })
+    }
+
+    /// The value of a key that may be absent; it is taken out.
+    pub fn opt(&mut self, k: &str) -> Option<String> {
+        self.map.remove(k)
+    }
+
+    /// Records a failure to read a value of this line.
+    pub fn fail(&mut self, msg: impl Into<String>) {
+        self.errs.push(msg.into());
     }
 
     /// An error for a missing or an unknown key.

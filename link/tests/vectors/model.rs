@@ -2,6 +2,9 @@
 
 use std::fmt;
 
+use crate::spec::LinkSpec;
+use crate::steps::Step;
+
 /// One line of a file that is not blank or a comment.
 #[derive(Clone, Debug)]
 pub struct Line {
@@ -22,12 +25,19 @@ pub struct Block {
 /// the failure text.
 pub type FnCase = Box<dyn Fn() -> Result<(), String>>;
 
+/// A case that drives a link: its spec, the events it does not record, its steps.
+pub struct LinkCase {
+    pub spec: LinkSpec,
+    pub ignored: Vec<String>,
+    pub steps: Vec<Step>,
+}
+
 /// What a case does.
 pub enum Kind {
     /// A case with no link: the CRC and COBS functions.
     Func { run: FnCase, text: String },
     /// A case that drives a link.
-    Link,
+    Link(Box<LinkCase>),
 }
 
 /// One case of a vector file.

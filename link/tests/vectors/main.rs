@@ -4,11 +4,23 @@
 //! files up and prints the table.
 
 mod blocks;
+mod ctx;
 mod dir;
+mod exec;
 mod fnc;
+mod got;
 mod lex;
+mod links;
 mod model;
+mod names;
+mod report;
+mod run;
 mod sha256;
+mod spec;
+mod steps;
+mod steps_app;
+mod steps_call;
+mod steps_check;
 
 use std::path::PathBuf;
 
@@ -69,6 +81,10 @@ fn the_table() {
     let total = sums.iter().map(|s| s.cases).sum::<usize>();
     assert_eq!(total, 1665, "{table}");
     assert!(sums.iter().all(|s| s.failed == 0), "{table}");
-    let frame = sums.iter().find(|s| s.file == "frame.linkvec").unwrap();
-    assert_eq!((frame.cases, frame.passed), (47, 47), "{table}");
+    let passed = sums.iter().map(|s| s.passed).sum::<usize>();
+    let skipped = sums.iter().map(|s| s.skipped_security).sum::<usize>();
+    assert_eq!((passed, skipped), (1476, 189), "{table}");
+    if let Some(path) = std::env::var_os("LINK_VEC_REPORT") {
+        std::fs::write(path, report::markdown(&sums)).expect("write the report");
+    }
 }
