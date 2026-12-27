@@ -18,10 +18,12 @@
 //! - `memory` ([`memory`]): a wire of two ends with the bad link profiles of the other runtimes.
 //! - `udp` ([`udp`]): UDP datagrams, connected, borrowed, or from a listener.
 //! - `serial` ([`serial`]): a tty as a byte stream, macOS and Linux, termios through `rustix`.
-//! - `program` ([`program`]): `connect` and `using`, the `Link` contract on a task.
+//! - `program` ([`program`]): `connect` and `using`, the `Link` contract on a task, and
+//!   the typed functions over a [`codec::Codec`].
+//! - `protobuf` ([`codec::Prost`]): the protobuf codec, on the `prost` crate.
 //!
 //! Security (spec section 10) is not built: the 189 vector cases that need it are
-//! skipped by name and counted. A codec layer and the other transports (CAN, MQTT,
+//! skipped by name and counted. The other transports (CAN, MQTT,
 //! Bluetooth) are not built either.
 //!
 //! # Design
@@ -35,6 +37,7 @@
 
 extern crate alloc;
 
+pub mod codec;
 pub mod core;
 pub mod error;
 #[cfg(feature = "memory")]

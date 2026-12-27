@@ -33,6 +33,7 @@ mod served;
 mod session;
 mod start;
 mod stream;
+pub mod typed;
 
 use core::fmt;
 use core::time::Duration;
@@ -106,6 +107,8 @@ pub enum LinkError {
     AlreadyServed,
     /// The settings are not usable.
     Config(ConfigError),
+    /// A value did not encode, or a payload did not decode (see `typed`).
+    Codec(String),
 }
 
 impl fmt::Display for LinkError {
@@ -116,6 +119,7 @@ impl fmt::Display for LinkError {
             Self::Closed => f.write_str("link: closed"),
             Self::AlreadyServed => f.write_str("link: the method already has a handler"),
             Self::Config(e) => write!(f, "link: {}", e.0),
+            Self::Codec(e) => write!(f, "link: codec: {e}"),
         }
     }
 }

@@ -33,13 +33,17 @@ udp = ["tokio"]
 serial = ["tokio", "dep:rustix"]
 # The program layer: Connect and Use, the Link contract on a task over a transport.
 program = ["tokio"]
+# The protobuf codec (id 1) on prost, for the typed functions of the program layer.
+protobuf = ["program", "dep:prost"]
 
 [dependencies]
 tokio = { workspace = true, optional = true }
 async-trait = { workspace = true, optional = true }
 # Already in Cargo.lock (1.1.6, through other crates); safe termios, open and read and write.
 rustix = { version = "1.1", default-features = false, features = ["std", "termios", "fs"], optional = true }
+prost = { workspace = true, optional = true }
 
 [dev-dependencies]
 tokio = { workspace = true }
+prost = { workspace = true }
 rustix = { version = "1.1", default-features = false, features = ["std", "termios", "fs", "pty"] }
