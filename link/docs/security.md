@@ -82,7 +82,7 @@ X25519 with a chosen private key (the vectors need fixed ephemeral keys): `curve
 
 ## 14. State
 
-Built and tested: the trait and the provider (nine primitive tests), the Noise object (the cacophony entry passes byte for byte, in `tests/noise_vector.rs`), the handshake and SEALED packets in the core, and the vector runner: `security.linkvec` 196 of 196 and `security_streaming.linkvec` 2 of 2 with `--all-features`; `docs/vector-status.md` has the table. Not yet built: the negative tests over the memory pair, the program layer and the peer options (sections 12 and 13, items 4 and 5).
+Built and tested: the trait and the provider (nine primitive tests), the Noise object (the cacophony entry passes byte for byte, in `tests/noise_vector.rs`), the handshake and SEALED packets in the core, and the vector runner: `security.linkvec` 196 of 196 and `security_streaming.linkvec` 2 of 2 with `--all-features`; `docs/vector-status.md` has the table. The negative tests over the memory pair are in `tests/security_handshake.rs`, `security_sealed.rs`, `security_faults.rs` and `security_modes.rs` (a harness in `tests/common/sec.rs` checks every unit that a required side sends, and `tests/common/faulty.rs` fails the interface on demand). Not yet built: the program layer and the peer options (section 12 and section 13, item 5).
 
 Where the code made a choice that the spec leaves to the runtime:
 

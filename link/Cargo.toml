@@ -75,6 +75,23 @@ rustix = { version = "1.1", default-features = false, features = ["std", "termio
 name = "primitives"
 required-features = ["provider"]
 
+# Negative tests of security over the memory pair (spec section 10).
+[[test]]
+name = "security_handshake"
+required-features = ["provider"]
+
+[[test]]
+name = "security_sealed"
+required-features = ["provider"]
+
+[[test]]
+name = "security_faults"
+required-features = ["provider"]
+
+[[test]]
+name = "security_modes"
+required-features = ["provider"]
+
 # The Noise object alone against the cacophony entry (testdata/noise), before Link's handshake uses it.
 [[test]]
 name = "noise_vector"

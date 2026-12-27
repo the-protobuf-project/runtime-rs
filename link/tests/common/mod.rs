@@ -35,8 +35,14 @@ impl Rng {
 
 #[cfg(feature = "provider")]
 pub mod crypto;
+#[cfg(feature = "provider")]
+pub mod faulty;
 #[cfg(feature = "tokio")]
 pub mod node;
 pub mod peer;
 pub mod prog;
 pub mod rig;
+#[cfg(feature = "provider")]
+pub mod sec;
+#[cfg(feature = "provider")]
+pub mod units;
