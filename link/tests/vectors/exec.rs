@@ -24,7 +24,11 @@ impl Run {
             }
             Op::Rx(b) => expect("rx", "OK", c.receive(b, now)),
             Op::Tx(want) => self.tx(want),
-            Op::Security => Err("a security step in a case without security=required".into()),
+            Op::Ephemeral(k) => {
+                self.prot.push(*k);
+                Ok(())
+            }
+            Op::SendCounter(n) => crate::secrun::send_counter(&mut self.core, *n),
             Op::Got { kind, name, want } => self.got(kind, name, want),
             Op::State(s) => match c.state().name() {
                 got if got == s => Ok(()),

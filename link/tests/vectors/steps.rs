@@ -20,7 +20,10 @@ pub enum Op {
     Nonce(u32),
     Rx(Vec<u8>),
     Tx(Vec<u8>),
-    Security,
+    /// The next private X25519 key for the key-pair source.
+    Ephemeral([u8; 32]),
+    /// The counter of the next SEALED packet.
+    SendCounter(u32),
     Got {
         kind: String,
         name: String,
@@ -130,10 +133,12 @@ fn parse_core(k: &str, a: &[String]) -> Result<Option<Op>, String> {
         "nonce" => Op::Nonce(hex32(one(a)?)?),
         "rx" => Op::Rx(hex_bytes(one(a)?)?),
         "tx" => Op::Tx(hex_bytes(one(a)?)?),
-        "ephemeral" | "send_counter" => {
-            one(a)?;
-            Op::Security
-        }
+        "ephemeral" => Op::Ephemeral(
+            hex_bytes(one(a)?)?
+                .try_into()
+                .map_err(|_| "an ephemeral key is 64 hex digits".to_string())?,
+        ),
+        "send_counter" => Op::SendCounter(hex32(one(a)?)?),
         "got" => parse_got(a)?,
         "state" => match one(a)? {
             s @ ("CLOSED" | "HELLO" | "ESTABLISHED" | "OPEN") => Op::State(s.to_string()),

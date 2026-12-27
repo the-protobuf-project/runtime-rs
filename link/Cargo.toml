@@ -9,7 +9,8 @@ repository = "https://github.com/the-protobuf-project/runtime-rs"
 keywords = ["link", "embedded", "no-std", "protocol", "iot"]
 categories = ["embedded", "network-programming", "no-std"]
 readme = "README.md"
-# Not published until security exists (the next package) and the first release is cut.
+# Not published until the first release is cut, and not before the independent review that spec
+# section 10 asks for has looked at the security of this crate.
 publish = false
 
 # Consumed by tools/docgen to build the README's "Go source" column.

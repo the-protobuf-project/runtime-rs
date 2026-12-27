@@ -10,7 +10,8 @@ impl<L: Listener> Core<L> {
     /// at least [`Core::wire_unit_size`] bytes.
     pub(super) fn poll(&mut self, out: &mut [u8], now: u64) -> usize {
         self.pkt.clear();
-        let hello = if self.take_close() {
+        let close = self.take_close();
+        let hello = if close {
             false
         } else if self.take_hello(now) {
             true
@@ -19,6 +20,9 @@ impl<L: Listener> Core<L> {
         } else {
             return 0;
         };
+        if !hello && self.sec.is_some() && !self.seal_out(close) {
+            return 0; // dropped, or the session was lost: no packet is taken
+        }
         if self.pkt.len() > self.bind.usable() {
             return 0; // does not fit the unit: taken and lost
         }

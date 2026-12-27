@@ -121,6 +121,7 @@ impl<L: Listener> Core<L> {
         let reliable = self.both_reliable();
         let a = &self.ch.ack[ch];
         let (seq, offset, size) = (a.seq, a.next_offset, a.packet_size);
+        let size = self.sealed_room(&self.msgs[m], size);
         let (end, frag) = cut(
             &self.msgs[m],
             seq,

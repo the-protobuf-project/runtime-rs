@@ -2,7 +2,7 @@
 
 use super::Core;
 use super::admit::Accepted;
-use super::control::{OP_CLOSE, OP_PING, OP_SETUP};
+use super::control::{OP_CLOSE, OP_PING, OP_SECURE, OP_SETUP};
 use super::counter::Counter;
 use super::events::Message;
 use super::listener::Listener;
@@ -76,8 +76,8 @@ impl<L: Listener> Core<L> {
             if !d.ack_req && d.frag {
                 return true;
             }
-            return first
-                && ((d.kind <= OP_PING && !d.ack_req) || (d.kind == OP_CLOSE && d.ack_req));
+            let needs = d.kind <= OP_PING || (d.kind == OP_SECURE && self.sec.is_some());
+            return first && ((needs && !d.ack_req) || (d.kind == OP_CLOSE && d.ack_req));
         }
         let last = if self.lim.stream_window > 0 {
             kind::RGRANT
@@ -98,11 +98,16 @@ impl<L: Listener> Core<L> {
 
     /// Counts a refusal and tells the control channel the fate of a SETUP.
     pub(super) fn answered(&mut self, a: &Arrived, status: u8) {
-        if status != ACK_OK {
+        if status == ACK_AUTH {
+            self.sec_count(super::SecurityCounter::Auth);
+        } else if status != ACK_OK {
             self.ctr.bump(refused_counter(status));
         }
         if a.channel == 0 && a.kind == OP_SETUP {
             self.setup_answered(status);
+        }
+        if a.channel == 0 {
+            self.sec_answered(a.kind, status);
         }
     }
 

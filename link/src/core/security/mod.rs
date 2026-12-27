@@ -9,9 +9,20 @@
 
 mod config;
 mod crypto;
+mod exchange;
+mod handshake;
 mod hkdf;
 pub mod noise;
 mod noise_sym;
+mod opened;
+mod plain;
+mod prologue;
+mod replay;
+mod sealed;
+mod state;
 
 pub use config::{KeyLookup, SECURITY_COUNTER_NAMES, Security, SecurityCounter, SecurityError};
 pub use crypto::{Crypto, CryptoError, KEY_SIZE, Key, KeyPair, NONCE_SIZE, TAG_SIZE};
+pub(super) use plain::Carry;
+pub(super) use prologue::hello_part;
+pub(super) use state::SecState;

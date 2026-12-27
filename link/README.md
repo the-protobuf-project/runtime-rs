@@ -173,8 +173,10 @@ the link repository (a topic, a call and a server stream), as the Go runtime has
 
 ## What is tested
 
-- The shared vectors (`testdata/vectors`, copied with a sha256 list): 1665 cases, 1476 passed,
-  0 failed, 189 skipped by name because they need security. `docs/vector-status.md` has the table.
+- The shared vectors (`testdata/vectors`, copied with a sha256 list): 1665 cases, 1665 passed,
+  0 failed, 0 skipped with the features `provider` and `test-hooks` (`--all-features`); without them the
+  189 cases that need security are skipped by name and counted (1476 passed). `docs/vector-status.md`
+  has the table. The Noise object also reproduces the cacophony entry of the shared files byte for byte.
 - Unit and integration tests of every layer, a fuzz of the wire, and a soak of 10,000 messages over
   the mild and harsh profiles of the memory wire with a watchdog.
 - Interop, reported with the interop peer `linkpeer` and not run again for this guide: against the C
@@ -183,8 +185,7 @@ the link repository (a topic, a call and a server stream), as the Go runtime has
 
 ## What is not built
 
-Security (spec section 10; its 189 vector cases are skipped), Bluetooth, CAN and MQTT transports.
-The next package is security in Rust.
+Bluetooth, CAN and MQTT transports.
 
 ## Diagrams wanted
 

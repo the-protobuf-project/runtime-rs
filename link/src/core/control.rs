@@ -11,6 +11,7 @@ use crate::error::Error;
 pub(super) const OP_SETUP: u8 = 0;
 pub(super) const OP_PING: u8 = 1;
 pub(super) const OP_CLOSE: u8 = 2;
+pub(super) const OP_SECURE: u8 = 3;
 const MAX_PING: usize = 8;
 
 fn is_refusal(status: u8) -> bool {
@@ -20,6 +21,9 @@ fn is_refusal(status: u8) -> bool {
 impl<L: Listener> Core<L> {
     /// Admission step 4 on channel 0: an unknown opcode or a second SETUP.
     pub(super) fn opcode_status(&self, op: u8) -> u8 {
+        if op == OP_SECURE && self.sec.is_some() {
+            return self.secure_status();
+        }
         if op > OP_CLOSE || (op == OP_SETUP && self.ch.setup_done) {
             ACK_UNSUPPORTED
         } else {
@@ -39,6 +43,7 @@ impl<L: Listener> Core<L> {
                 }
                 status
             }
+            OP_SECURE if self.sec.is_some() => self.complete_secure(payload),
             OP_PING if payload.len() > MAX_PING => ACK_MALFORMED,
             OP_PING => ACK_OK,
             OP_CLOSE => {
@@ -81,7 +86,7 @@ impl<L: Listener> Core<L> {
 
     /// Ping: an acknowledged message of channel 0.
     pub(super) fn ping_impl(&mut self) -> Result<(), Error> {
-        if !self.s.is_open_session() {
+        if !self.s.is_open_session() || self.sec_blocks_ping() {
             return Err(Error::NotOpen);
         }
         if self.ch.ack[0].m.is_some() {
@@ -109,6 +114,7 @@ impl<L: Listener> Core<L> {
             Owner::Setup if outcome >= 0 && is_refusal(outcome as u8) => {
                 self.setup_refused(outcome as u8)
             }
+            Owner::Secure => self.secure_finished(outcome),
             Owner::Ping | Owner::Publish => {
                 let c = Completion {
                     call_id: 0,

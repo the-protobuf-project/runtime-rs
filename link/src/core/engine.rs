@@ -1,5 +1,6 @@
 //! The core itself: its state, its construction and its three entry points.
 
+use alloc::boxed::Box;
 use alloc::vec::Vec;
 
 use super::binding::Binding;
@@ -11,6 +12,7 @@ use super::hello::HelloSender;
 use super::limits::Limits;
 use super::listener::Listener;
 use super::report::Reporter;
+use super::security::SecState;
 use super::session::Session;
 use super::times::NEVER;
 use super::txmsg::TxMsg;
@@ -46,6 +48,8 @@ pub struct Core<L: Listener> {
     pub(super) body: Vec<u8>,
     /// The frame being built.
     pub(super) frame: Vec<u8>,
+    /// The protection of a required side; none for an off side (spec section 10.2).
+    pub(super) sec: Option<Box<SecState>>,
 }
 
 impl<L: Listener> Core<L> {
@@ -73,6 +77,7 @@ impl<L: Listener> Core<L> {
             pkt: Vec::new(),
             body: Vec::new(),
             frame: Vec::new(),
+            sec: None,
         };
         c.grow_scratch();
         Ok(c)
@@ -107,7 +112,7 @@ impl<L: Listener> Core<L> {
         }
         self.bind.mtu = mtu;
         self.grow_scratch();
-        if self.largest_kept() > self.bind.usable() {
+        if self.largest_kept() > self.bind.usable() || self.sec_below_floor() {
             self.lose(super::types::LostCause::Mtu);
         }
         Ok(())

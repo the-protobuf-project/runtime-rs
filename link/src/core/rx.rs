@@ -31,7 +31,7 @@ impl<L: Listener> Core<L> {
         if !b.is_empty() {
             self.ctr.bump(Counter::PacketsIn);
         }
-        if let Some(d) = check_control(b) {
+        if let Some(d) = check_control(b, self.sec.is_some()) {
             self.ctr.bump(Counter::from_drop(d));
             return;
         }
@@ -60,6 +60,10 @@ impl<L: Listener> Core<L> {
             self.ctr.bump(Counter::Oversize);
             return;
         }
+        if PacketType::of(pkt[0]) == PacketType::Sealed {
+            self.sealed_in(pkt);
+            return;
+        }
         match wire::parse(pkt) {
             Ok(p) => self.by_state(&p),
             Err(d) => self.ctr.bump(Counter::from_drop(d)),
@@ -79,6 +83,7 @@ impl<L: Listener> Core<L> {
                 self.ctr.bump(Counter::NotEstablished);
                 self.hello.send_stray(now);
             }
+            _ if self.plain_drop(p) => {}
             Packet::Data(d) => self.on_data(d, now),
             Packet::Ack(a) => self.on_ack(a, now),
         }
@@ -86,11 +91,14 @@ impl<L: Listener> Core<L> {
 }
 
 /// Step 2: the format, then the type, before any CRC.
-fn check_control(b: &[u8]) -> Option<DropReason> {
+/// A SEALED packet is a wrong type at an off side (spec section 10.2).
+fn check_control(b: &[u8], required: bool) -> Option<DropReason> {
     match b.first() {
         None => Some(DropReason::EmptyFrame),
         Some(c) if c >> 6 != 0 => Some(DropReason::BadFormat),
-        Some(c) if PacketType::of(*c) == PacketType::Sealed => Some(DropReason::BadType),
+        Some(c) if !required && PacketType::of(*c) == PacketType::Sealed => {
+            Some(DropReason::BadType)
+        }
         _ => None,
     }
 }

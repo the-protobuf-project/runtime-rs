@@ -51,6 +51,8 @@ pub enum LostCause {
     SetupTimeout,
     /// The unit size fell below the packet size of a message in flight.
     Mtu,
+    /// The send counter was used up, or the crypto interface failed when a packet was sealed.
+    Security,
 }
 
 impl LostCause {
@@ -63,6 +65,7 @@ impl LostCause {
             Self::TransportDown => "TRANSPORT_DOWN",
             Self::SetupTimeout => "SETUP_TIMEOUT",
             Self::Mtu => "MTU",
+            Self::Security => "SECURITY",
         }
     }
 
@@ -75,6 +78,7 @@ impl LostCause {
             4 => Self::TransportDown,
             5 => Self::SetupTimeout,
             6 => Self::Mtu,
+            7 => Self::Security,
             _ => return None,
         })
     }

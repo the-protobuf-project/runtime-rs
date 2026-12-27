@@ -61,6 +61,7 @@ impl<L: Listener> Core<L> {
             self.msgs[m].be_offset,
             self.msgs[m].be_packet,
         );
+        let size = self.sealed_room(&self.msgs[m], size);
         let (end, _) = cut(
             &self.msgs[m],
             seq,
@@ -91,6 +92,7 @@ impl<L: Listener> Core<L> {
 
     pub(super) fn discard_close(&mut self) {
         self.ch.close_queued = false;
+        self.sec_drop_close();
     }
 
     /// Builds the queued CLOSE into `pkt`.

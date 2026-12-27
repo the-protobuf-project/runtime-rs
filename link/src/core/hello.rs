@@ -83,13 +83,11 @@ impl HelloSender {
 }
 
 impl<L: Listener> Core<L> {
-    /// Builds the pending HELLO into `pkt` and says whether there was one.
-    pub(super) fn take_hello(&mut self, now: u64) -> bool {
-        if !self.hello.pending {
-            return false;
-        }
-        let caps = (self.lim.stream_window as u8) << 4 | u8::from(self.bind.reliable);
-        let h = Hello {
+    /// The HELLO of this side as it would be taken now.
+    pub(super) fn make_hello(&self) -> Hello {
+        let secure = u8::from(self.sec.is_some()) << 1;
+        let caps = (self.lim.stream_window as u8) << 4 | secure | u8::from(self.bind.reliable);
+        Hello {
             echo: self.s.is_open_session(),
             versions: OWN_VERSION << 4 | OWN_VERSION,
             my_nonce: self.s.my_nonce,
@@ -99,7 +97,15 @@ impl<L: Listener> Core<L> {
             frag_window: self.lim.frag_window as u8,
             capabilities: caps,
             names_count: self.cfg.names_count as u16,
-        };
+        }
+    }
+
+    /// Builds the pending HELLO into `pkt` and says whether there was one.
+    pub(super) fn take_hello(&mut self, now: u64) -> bool {
+        if !self.hello.pending {
+            return false;
+        }
+        let h = self.make_hello();
         self.pkt.clear();
         wire::append_hello(&mut self.pkt, &h);
         let hs = &mut self.hello;
@@ -159,6 +165,8 @@ impl<L: Listener> Core<L> {
         p.reliable = h.capabilities & 1 != 0;
         p.stream_window = usize::from(h.capabilities >> 4);
         p.names_count = usize::from(h.names_count);
+        p.secure = h.capabilities & 2 != 0;
+        p.part = crate::core::security::hello_part(h);
         if h.echo_nonce == self.s.my_nonce {
             self.establish(now);
         } else {

@@ -20,6 +20,8 @@ pub(super) enum Owner {
     Setup,
     /// PING: a completion.
     Ping,
+    /// A SECURE message of the handshake (spec section 10.3).
+    Secure,
     /// The REQUEST of an issued call.
     Request,
     /// The REPLY of a served call.

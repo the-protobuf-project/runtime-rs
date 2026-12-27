@@ -12,6 +12,8 @@ pub(super) const ACK_UNSUPPORTED: u8 = 4;
 pub(super) const ACK_NOT_OPEN: u8 = 5;
 pub(super) const ACK_NO_HANDLER: u8 = 6;
 pub(super) const ACK_MALFORMED: u8 = 7;
+/// The status of a SECURE message whose Noise read or X25519 check failed (spec section 10.3).
+pub(super) const ACK_AUTH: u8 = 8;
 
 /// The outcome of a message whose session was lost. Every other outcome is the
 /// ACK status that ended it.

@@ -1,14 +1,16 @@
 //! A provider whose key pairs a test chooses, and one that fails on demand.
 
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use link::core::{Crypto, CryptoError, Key, KeyPair, NONCE_SIZE};
 use link::provider::Provider;
 
-/// The private X25519 values that the next handshakes will use, shared with the test.
+/// The private X25519 values that the next handshakes will use, shared with the test, and the
+/// number of requests that found it empty.
 #[derive(Clone, Default)]
-pub struct Queue(Arc<Mutex<VecDeque<Key>>>);
+pub struct Queue(Arc<Mutex<VecDeque<Key>>>, Arc<AtomicUsize>);
 
 impl Queue {
     /// Adds one more private value.
@@ -16,13 +18,17 @@ impl Queue {
         self.0.lock().unwrap().push_back(k);
     }
 
-    /// How many are waiting.
-    pub fn len(&self) -> usize {
-        self.0.lock().unwrap().len()
+    /// How many requests found the queue empty.
+    pub fn missed(&self) -> usize {
+        self.1.load(Ordering::Relaxed)
     }
 
     fn pop(&self) -> Option<Key> {
-        self.0.lock().unwrap().pop_front()
+        let k = self.0.lock().unwrap().pop_front();
+        if k.is_none() {
+            self.1.fetch_add(1, Ordering::Relaxed);
+        }
+        k
     }
 }
 
@@ -31,8 +37,6 @@ impl Queue {
 pub struct Fixed {
     inner: Provider,
     queue: Queue,
-    /// Counts the requests that found the queue empty.
-    pub empty: Arc<Mutex<usize>>,
 }
 
 impl Fixed {
@@ -41,7 +45,6 @@ impl Fixed {
         Self {
             inner: Provider::new().expect("a random source"),
             queue,
-            empty: Arc::default(),
         }
     }
 }
@@ -49,7 +52,6 @@ impl Fixed {
 impl Crypto for Fixed {
     fn generate_keypair(&mut self) -> Result<KeyPair, CryptoError> {
         let Some(private) = self.queue.pop() else {
-            *self.empty.lock().unwrap() += 1;
             return Err(CryptoError::Failed);
         };
         Ok(KeyPair {

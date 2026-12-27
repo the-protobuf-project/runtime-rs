@@ -32,6 +32,12 @@ pub enum EventCode {
     RequestEnd,
     /// STREAM_FAILED. Arg: the call id; arg2: the status of spec 7.5.
     StreamFailed,
+    /// SECURITY_REFUSED: the handshake was refused, given or received, or did not start. Arg:
+    /// the ACK status (spec section 8.6). Only a required side reports it.
+    SecurityRefused,
+    /// SECURITY_DIFFERS: this side is required and the peer's SECURE bit is 0 (spec section
+    /// 8.2 step 3). No argument. Only a required side reports it.
+    SecurityDiffers,
 }
 
 impl EventCode {
@@ -50,6 +56,8 @@ impl EventCode {
             Self::CallExpired => "CALL_EXPIRED",
             Self::RequestEnd => "REQUEST_END",
             Self::StreamFailed => "STREAM_FAILED",
+            Self::SecurityRefused => "SECURITY_REFUSED",
+            Self::SecurityDiffers => "SECURITY_DIFFERS",
         }
     }
 }

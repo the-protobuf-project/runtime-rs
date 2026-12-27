@@ -1,7 +1,7 @@
 # Link for Rust: the core and what Rust changes (b)
 
 The core follows the Go core file by file in what it decides (sections 3 to 8 and 14 of the spec) and differs only where the language
-forces it. This file lists the differences. Both cores pass the same 1476 vectors.
+forces it. This file lists the differences. Both cores pass the same 1665 vectors (1476 without security).
 
 ## The shape
 

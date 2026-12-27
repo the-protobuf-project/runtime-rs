@@ -5,13 +5,16 @@ use std::collections::BTreeMap;
 
 use link::core::{Config, Facts};
 
-use crate::lex::{flag, hex32, num};
+use crate::lex::{flag, hex_bytes, hex32, num};
 
 /// The settings, the facts of the transport and whether the case needs security.
 pub struct LinkSpec {
     pub config: Config,
     pub facts: Facts,
     pub security: bool,
+    /// The key id of this side's own handshakes and the keys it holds (vectors.md, protected sessions).
+    pub key_id: u8,
+    pub keys: Vec<(u8, [u8; 32])>,
 }
 
 type Keys = BTreeMap<String, String>;
@@ -38,6 +41,18 @@ fn codec(s: &str) -> Result<u8, String> {
         .ok()
         .and_then(|n| u8::try_from(n).ok())
         .ok_or(format!("bad codec id {s:?}"))
+}
+
+/// One `ID:KEY` of the keys list: the id in decimal, the key as 64 hex digits.
+fn key_entry(s: &str) -> Result<(u8, [u8; 32]), String> {
+    let (id, key) = s
+        .split_once(':')
+        .ok_or(format!("expected ID:KEY in {s:?}"))?;
+    let id = num(id).ok().and_then(|n| u8::try_from(n).ok());
+    let key = hex_bytes(key)
+        .ok()
+        .and_then(|b| <[u8; 32]>::try_from(b).ok());
+    id.zip(key).ok_or(format!("bad key entry {s:?}"))
 }
 
 /// Turns the keys of the link lines into a spec; a key that is not part of
@@ -108,8 +123,17 @@ pub fn build(mut k: Keys) -> Result<LinkSpec, String> {
         Some("required") => true,
         Some(v) => return Err(format!("security: expected off or required, found {v:?}")),
     };
-    k.remove("key_id");
-    k.remove("keys");
+    let key_id = match k.remove("key_id") {
+        None => 0,
+        Some(v) => num(&v)
+            .ok()
+            .and_then(|n| u8::try_from(n).ok())
+            .ok_or(format!("key_id: bad key id {v:?}"))?,
+    };
+    let keys = match k.remove("keys") {
+        None => Vec::new(),
+        Some(v) => list(&v, "keys", key_entry)?,
+    };
     if let Some(key) = k.keys().next() {
         return Err(format!("unknown link key {key:?}"));
     }
@@ -117,5 +141,7 @@ pub fn build(mut k: Keys) -> Result<LinkSpec, String> {
         config: c,
         facts: f,
         security,
+        key_id,
+        keys,
     })
 }

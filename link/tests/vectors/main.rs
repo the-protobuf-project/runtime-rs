@@ -15,6 +15,7 @@ mod model;
 mod names;
 mod report;
 mod run;
+mod secrun;
 mod sha256;
 mod spec;
 mod steps;
@@ -83,7 +84,8 @@ fn the_table() {
     assert!(sums.iter().all(|s| s.failed == 0), "{table}");
     let passed = sums.iter().map(|s| s.passed).sum::<usize>();
     let skipped = sums.iter().map(|s| s.skipped_security).sum::<usize>();
-    assert_eq!((passed, skipped), (1476, 189), "{table}");
+    let want = if secrun::RUNS { (1665, 0) } else { (1476, 189) };
+    assert_eq!((passed, skipped), want, "{table}");
     if let Some(path) = std::env::var_os("LINK_VEC_REPORT") {
         std::fs::write(path, report::markdown(&sums)).expect("write the report");
     }

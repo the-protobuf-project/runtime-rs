@@ -82,4 +82,13 @@ X25519 with a chosen private key (the vectors need fixed ephemeral keys): `curve
 
 ## 14. State
 
-Not built yet. This section is rewritten as each step lands.
+Built and tested: the trait and the provider (nine primitive tests), the Noise object (the cacophony entry passes byte for byte, in `tests/noise_vector.rs`), the handshake and SEALED packets in the core, and the vector runner: `security.linkvec` 196 of 196 and `security_streaming.linkvec` 2 of 2 with `--all-features`; `docs/vector-status.md` has the table. Not yet built: the negative tests over the memory pair, the program layer and the peer options (sections 12 and 13, items 4 and 5).
+
+Where the code made a choice that the spec leaves to the runtime:
+
+- The files of `src/core/security/` are `config`, `crypto`, `exchange` (the three Noise sequences of the handshake and their status answers), `handshake` (what each outcome means to the session), `hkdf`, `noise`, `noise_sym`, `opened` (the receive checks of 3.7), `plain` (the PLAIN rule, enabling, the hooks of a local close), `prologue`, `replay`, `sealed` (what is taken: plain, sealed or dropped), `state`.
+- A taken packet is classified from its own bytes (type, channel and kind in byte 1, the progress bit): a DATA packet is plain only when channel 0 carries kind 3; a final ACK of channel 0 is plain when the note is set, a progress ACK when the channel 0 slot holds a SECURE message; a side that is not keyed sends only those and ACKs of channel 0, and drops (takes and loses) every other packet.
+- Admission of a SECURE message at step 4 of 5.4 decides "expected": the status of a side that did not start, else UNSUPPORTED when this side is refused, keyed, sees it sealed, or is an initiator that has not taken message 1. An answer TOO_LARGE, UNKNOWN_ID, MALFORMED or AUTH to a SECURE message is a refusal; UNSUPPORTED is a refusal only when the checks of the completion gave it.
+- `ping` at a required side that is not keyed returns NOT_OPEN: its message would be plain, and the control buffer holds a SECURE message or the SETUP.
+- `Core::is_protected` says whether a core is required and keyed; `Core::set_send_counter` exists only with `test-hooks`.
+- After a failed read, the Noise object is wiped by its caller (`Handshake::clear`); the object is never used again.

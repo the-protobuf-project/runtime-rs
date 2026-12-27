@@ -2,13 +2,14 @@
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use link::core::{Core, Counter};
+use link::core::{Core, Counter, SecurityCounter};
 use link::error::Error;
 
 use crate::ctx::{Ctx, Rec};
 use crate::lex::explain;
 use crate::model::LinkCase;
-use crate::names::{SECURITY_COUNTERS, result_name};
+use crate::names::result_name;
+use crate::secrun::Prot;
 use crate::steps::Step;
 
 /// The size of the buffer given to `poll_send`: the core needs only
@@ -20,6 +21,7 @@ pub struct Run {
     pub core: Core<Ctx>,
     pub now: u64,
     pub buf: Vec<u8>,
+    pub prot: Prot,
 }
 
 pub fn expect(label: &str, want: &str, got: Result<(), Error>) -> Result<(), String> {
@@ -58,6 +60,11 @@ impl Run {
             self.require_empty()?;
         }
         self.exec(&s.op)?;
+        if self.prot.missed() > 0 {
+            return Err(
+                "the core asked for a key pair, the queue of ephemeral keys is empty".into(),
+            );
+        }
         self.ctx().cb_err.take().map_or(Ok(()), Err)
     }
 
@@ -79,8 +86,12 @@ impl Run {
         let bad: Vec<String> = ws
             .iter()
             .filter_map(|(name, n)| {
-                let got = Counter::from_name(name).map_or(0, |c| u64::from(self.core.counter(c)));
-                debug_assert!(got == 0 || !SECURITY_COUNTERS.contains(&name.as_str()));
+                let got = Counter::from_name(name)
+                    .map(|c| self.core.counter(c))
+                    .or_else(|| {
+                        SecurityCounter::from_name(name).map(|c| self.core.security_counter(c))
+                    })
+                    .map_or(0, u64::from);
                 (got != *n).then(|| format!("{name}: expected {n}, got {got}"))
             })
             .collect();
@@ -106,12 +117,17 @@ pub fn run_steps(case: &LinkCase) -> Result<(), (Option<usize>, String)> {
         ignored: case.ignored.iter().cloned().collect(),
         ..Ctx::default()
     };
-    let core = Core::new(case.spec.config.clone(), case.spec.facts, ctx)
+    let mut core = Core::new(case.spec.config.clone(), case.spec.facts, ctx)
         .map_err(|e| (None, format!("core.new: {e}")))?;
+    let prot = Prot::default();
+    if case.spec.security {
+        prot.enable(&mut core, &case.spec).map_err(|e| (None, e))?;
+    }
     let mut run = Run {
         core,
         now: 0,
         buf: vec![0; TX_BUFFER],
+        prot,
     };
     for (i, s) in case.steps.iter().enumerate() {
         run.step(s).map_err(|e| (Some(i), e))?;

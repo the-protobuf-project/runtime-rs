@@ -21,10 +21,15 @@
 //! - `program` ([`program`]): `connect` and `using`, the `Link` contract on a task, and
 //!   the typed functions over a [`codec::Codec`].
 //! - `protobuf` ([`codec::Prost`]): the protobuf codec, on the `prost` crate.
+//! - `provider`: the crypto interface of security on published crates (`ring`, `curve25519-dalek`).
+//! - `test-hooks`: `Core::set_send_counter`, for the vector runner; a product never enables it.
 //!
-//! Security (spec section 10) is not built: the 189 vector cases that need it are
-//! skipped by name and counted. The other transports (CAN, MQTT,
-//! Bluetooth) are not built either.
+//! Security (spec section 10) is in [`core`]: a core is made required with
+//! [`core::Core::enable_security`], and every primitive goes through the [`core::Crypto`] trait that
+//! the application supplies. The feature `provider` ([`provider`]) is one on `ring`, `curve25519-dalek`,
+//! `subtle` and `zeroize`. **This design needs an independent review before a product relies on it**
+//! (spec section 10); nothing here is called secure or reviewed. The other transports (CAN, MQTT,
+//! Bluetooth) are not built.
 //!
 //! # Design
 //!

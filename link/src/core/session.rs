@@ -5,6 +5,7 @@ use super::Core;
 use super::counter::Counter;
 use super::events::EventCode;
 use super::listener::Listener;
+use super::security::Carry;
 use super::times::{NEVER, plus};
 use super::types::{LostCause, State};
 
@@ -17,6 +18,10 @@ pub(super) struct PeerSizes {
     pub names_count: usize,
     pub stream_window: usize,
     pub reliable: bool,
+    /// The peer's SECURE bit, a hint (spec section 10.2).
+    pub secure: bool,
+    /// The peer's HELLO bytes 1 and 10 to 17, which the handshake binds.
+    pub part: [u8; 9],
 }
 
 /// The state of section 8.1 and the agreement of section 9.
@@ -107,10 +112,15 @@ impl<L: Listener> Core<L> {
     /// Closes the session on the application's word (section 8.5).
     pub(super) fn close_local(&mut self, reason: u8) {
         let existed = self.s.is_open_session();
+        let carry = if existed {
+            self.sec_carry()
+        } else {
+            Carry::Off
+        };
         if self.s.state != State::Closed {
             self.end_session(State::Closed, None);
         }
-        if existed {
+        if existed && self.sec_keep_close(carry) {
             self.queue_close(reason);
         }
     }
@@ -121,7 +131,11 @@ impl<L: Listener> Core<L> {
         self.hello.stop_repeat();
         self.hello.pending = true;
         self.setup_at = plus(now, self.lim.setup_ms);
-        self.queue_setup();
+        if self.sec.is_some() {
+            self.sec_establish();
+        } else {
+            self.queue_setup();
+        }
     }
 
     /// Loses the session and starts again at HELLO (section 8.7).
@@ -164,6 +178,7 @@ impl<L: Listener> Core<L> {
         };
         self.setup_at = NEVER;
         self.s.clear_agreement();
+        self.sec_ended();
         if next == State::Hello {
             self.s.my_nonce = fresh;
             self.enter_hello();

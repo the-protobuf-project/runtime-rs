@@ -1,6 +1,6 @@
 # Link for Rust: design
 
-Status: built and tested: `wire`, `core` and the vector runner (1476 of 1665 vector cases pass, 189 are skipped for security, 0 fail, against the corrected security.linkvec); the transports memory, UDP and serial and the program layer (publish, subscribe, call, serve, the three streaming shapes, typed functions on a prost codec) behind cargo features; the soak; the interop peer `linkpeer`; the starter in Rust (host, device, generated service code) in `examples/`; the guide `README.md`. Not built: security, Bluetooth, CAN, MQTT (security in Rust is the next package). This file is the plan for the crate `tpp-link` (library name `link`, folder `link`) of runtime-rs, the
+Status: built and tested: `wire`, `core` with Link's security (spec section 10; it needs an independent review before a product relies on it) and the vector runner (1665 of 1665 vector cases pass with `--all-features`; without the security features 1476 pass and 189 are skipped, 0 fail); the transports memory, UDP and serial and the program layer (publish, subscribe, call, serve, the three streaming shapes, typed functions on a prost codec) behind cargo features; the soak; the interop peer `linkpeer`; the starter in Rust (host, device, generated service code) in `examples/`; the guide `README.md`. Not built: Bluetooth, CAN, MQTT. This file is the plan for the crate `tpp-link` (library name `link`, folder `link`) of runtime-rs, the
 Rust runtime of Link, a message link between devices and anything else. The first package builds `wire`, `core` and the vector runner
 (steps 1 to 3 of the order of work below); the transports and the program layer are the next package. The design is written from
 `spec.md` (sections 1 to 8 and 14), `vectors.md` and `api.md` of the link repository, with the Go runtime (`runtime-go/link`, finished)
@@ -56,7 +56,7 @@ Rules of the tree:
 | 5 | Connect owns its transport, Use borrows it, both return `Link` | As `runtime-go` and `streams`; the Rust names are `connect` and `using` (`use` is a keyword) |
 | 6 | Each transport is a module behind its own feature | `serial` does not pull Bluetooth |
 | 7 | Stream window default 4; `program::STREAM_WINDOW_OFF` turns streaming off | As Kotlin and Go. The core reads 0 as off, so the program layer reads a `stream_window` of 0 as `DEFAULT_STREAM_WINDOW` and the sentinel as 0 |
-| 8 | The 189 cases that need security are skipped by name and counted | Security (spec section 10) is not built; 1476 + 189 = 1665 |
+| 8 | The 189 cases that need security run only with the features `provider` and `test-hooks`; otherwise they are skipped by name and counted | 1476 + 189 = 1665 without them, 1665 with them; the design is in `docs/security.md` |
 | 9 | Dropping a future is cancelling it | A dropped `call` sends one CANCEL, the Rust form of the cancelled context of Go |
 | 10 | Vectors are data in `testdata/vectors`, read at run time | No `include_str` of 2.3 MB; the sha256 list catches a changed file |
 
@@ -97,7 +97,7 @@ keeps the local results reachable with `matches!`. Errors are values: no `panic`
 
 ## Test plan (summary)
 
-See `docs/design-tests.md`. The gates of this package: every non-security vector passes (1476 of 1665 pass, 189 skipped by name, 0 fail);
+See `docs/design-tests.md`. The gates of this package: every vector passes with `--all-features` (1665 of 1665; 1476 and 189 skipped by name without the security features, 0 fail);
 `wire` has unit tests and a deterministic fuzz; `cargo clippy --all-targets -- -D warnings`; `cargo fmt --check`; no hand-written file
 over 200 lines. Interop with the C peer and the transports come with the next package.
 

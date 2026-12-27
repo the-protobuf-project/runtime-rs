@@ -20,7 +20,7 @@ pub const ERRORS: [Error; 12] = [
 ];
 
 /// The ACK statuses by number, as the files write them.
-pub const ACK_STATUSES: [&str; 8] = [
+pub const ACK_STATUSES: [&str; 9] = [
     "OK",
     "BUSY",
     "TOO_LARGE",
@@ -29,14 +29,10 @@ pub const ACK_STATUSES: [&str; 8] = [
     "NOT_OPEN",
     "NO_HANDLER",
     "MALFORMED",
+    "AUTH",
 ];
 
-/// The counters that exist only in a build with security; this build counts none.
-pub const SECURITY_COUNTERS: [&str; 4] = ["PLAIN", "NO_KEYS", "REPLAY", "AUTH"];
-
-const SECURITY_EVENTS: [&str; 2] = ["SECURITY_REFUSED", "SECURITY_DIFFERS"];
-
-const EVENTS: [EventCode; 12] = [
+const EVENTS: [EventCode; 14] = [
     EventCode::Open,
     EventCode::Lost,
     EventCode::CanSend,
@@ -49,12 +45,13 @@ const EVENTS: [EventCode; 12] = [
     EventCode::CallExpired,
     EventCode::RequestEnd,
     EventCode::StreamFailed,
+    EventCode::SecurityRefused,
+    EventCode::SecurityDiffers,
 ];
 
-/// Whether the files know an event of this name; the two security events are
-/// named so that the files parse and never occur without security.
+/// Whether the files know an event of this name.
 pub fn known_event(name: &str) -> bool {
-    SECURITY_EVENTS.contains(&name) || EVENTS.iter().any(|e| e.name() == name)
+    EVENTS.iter().any(|e| e.name() == name)
 }
 
 /// The name of a RESULT token that a call returned.

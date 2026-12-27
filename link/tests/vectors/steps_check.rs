@@ -1,7 +1,7 @@
 //! The parse of the steps that check: got and count.
 
 use crate::lex::{Args, dec_u64};
-use crate::names::{SECURITY_COUNTERS, known_event};
+use crate::names::known_event;
 use crate::steps::Op;
 
 pub fn parse_got(a: &[String]) -> Result<Op, String> {
@@ -42,8 +42,10 @@ pub fn parse_count(a: &[String]) -> Result<Op, String> {
     }
     let mut ws = Vec::new();
     for t in a {
-        let known =
-            |n: &str| link::core::Counter::from_name(n).is_some() || SECURITY_COUNTERS.contains(&n);
+        let known = |n: &str| {
+            link::core::Counter::from_name(n).is_some()
+                || link::core::SecurityCounter::from_name(n).is_some()
+        };
         match t.split_once('=') {
             Some((n, v)) if known(n) => ws.push((n.to_string(), dec_u64(v)?)),
             _ => return Err(format!("unknown counter in {t:?}")),

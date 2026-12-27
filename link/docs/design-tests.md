@@ -7,11 +7,12 @@
 lexer and parser (link lines, macros, steps, checks, the function cases `crc`, `cobs_encode`, `cobs_decode`), the case builder (every link
 key, 0 meaning default; the handler result MALFORMED maps to INVALID_ARGUMENT), the step runner (`now`, `clock`, `up`, `down`, `set_mtu`,
 `rx`, `tx`, `publish`, `call`, `cancel`, `reply`, `ping`, `close`, `nonce`, `on_message`, `on_request`, `item`, `end`, `ritem`, `consume`, `on_item`) and
-the checks (`got`, `state`, `count`, `deadline`). The two steps of security (`ephemeral`, `send_counter`) parse and mark the case as needing
-security. A case with `security=required` is skipped by name and counted.
+the checks (`got`, `state`, `count`, `deadline`). The two steps of security (`ephemeral`, `send_counter`) feed the provider of the case (`secrun.rs`):
+`ephemeral` pushes a private key on the queue of the key-pair source, `send_counter` calls the test hook. A case with
+`security=required` runs when the features `provider` and `test-hooks` are on (`--all-features`) and is skipped by name and counted otherwise.
 
 One test per file (`cargo test -p tpp-link --test vectors`), and one that adds them up, prints the table (cases, passed, failed, skipped,
-why) and checks the total: 1665 cases, 1476 passed, 0 failed, 189 skipped. With `LINK_VEC_REPORT=1` the run writes
+why) and checks the total: 1665 cases; 1665 passed with the security features, or 1476 passed and 189 skipped without; 0 failed. With `LINK_VEC_REPORT=1` the run writes
 `docs/vector-status.md`. The vectors are read from `testdata/vectors` after the sha256 list is checked (a missing, changed or unlisted
 file fails the test), or from the folder in `LINK_VECTORS`.
 
@@ -36,5 +37,5 @@ CARGO_PROFILE_TEST_DEBUG=0`.
 
 ## What stays for later
 
-Security (spec section 10: SEALED, Noise, four counters, three drop reasons; the core keeps room for them); bare-metal build check (no target
+A review of security by someone who did not write it (spec section 10); bare-metal build check (no target
 installed here); the counting-allocator test (open question 6); soak runs; hardware.

@@ -30,7 +30,7 @@ pub struct Rec {
 pub fn event_arg(e: &Event) -> String {
     let name = match e.code {
         EventCode::Lost => LostCause::from_number(e.arg).map(|c| c.name()),
-        EventCode::NotOpen => ACK_STATUSES
+        EventCode::NotOpen | EventCode::SecurityRefused => ACK_STATUSES
             .get(e.arg as usize)
             .copied()
             .filter(|_| e.arg >= 0),
