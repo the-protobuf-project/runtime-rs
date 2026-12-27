@@ -36,6 +36,12 @@ serial = ["tokio", "dep:rustix"]
 program = ["tokio"]
 # The protobuf codec (id 1) on prost, for the typed functions of the program layer.
 protobuf = ["program", "dep:prost"]
+# A provider of the crypto interface (spec section 10.1) on ring, curve25519-dalek and zeroize.
+# The core names no crypto crate; this module is the only code that does.
+provider = ["std", "dep:ring", "dep:curve25519-dalek", "dep:subtle", "dep:zeroize"]
+# A hook that sets the send counter of a keyed side, for the vector step `send_counter`.
+# Never enabled in a product: a product must not be able to choose a counter.
+test-hooks = []
 
 [dependencies]
 tokio = { workspace = true, optional = true }
@@ -43,6 +49,15 @@ async-trait = { workspace = true, optional = true }
 # Already in Cargo.lock (1.1.6, through other crates); safe termios, open and read and write.
 rustix = { version = "1.1", default-features = false, features = ["std", "termios", "fs"], optional = true }
 prost = { workspace = true, optional = true }
+# The provider of the crypto interface (feature `provider`). All three are in Cargo.lock already.
+# ring (0.17.14) gives ChaCha20-Poly1305, SHA-256, HMAC-SHA-256, the system random source and the
+# constant-time compare; its X25519 takes only a key that it generates, so X25519 with a chosen
+# private key (the vectors need fixed ephemeral keys) is curve25519-dalek (4.1.3, BSD-3-Clause).
+ring = { version = "0.17", optional = true }
+curve25519-dalek = { version = "4.1", default-features = false, features = ["alloc", "precomputed-tables"], optional = true }
+# The constant-time compare (ring 0.17 deprecates its own) and the wipe.
+subtle = { version = "2.6", default-features = false, optional = true }
+zeroize = { version = "1.9", optional = true }
 
 [dev-dependencies]
 tokio = { workspace = true }
@@ -51,6 +66,11 @@ prost = { workspace = true }
 prost-types = "0.14"
 prost-reflect = { workspace = true }
 rustix = { version = "1.1", default-features = false, features = ["std", "termios", "fs", "pty"] }
+
+# The primitives of the provider against published vectors (feature `provider`).
+[[test]]
+name = "primitives"
+required-features = ["provider"]
 
 # The host of the starter over UDP (examples/starter_host.rs, see examples/README.md).
 [[example]]

@@ -44,6 +44,8 @@ pub mod error;
 pub mod memory;
 #[cfg(feature = "program")]
 pub mod program;
+#[cfg(feature = "provider")]
+pub mod provider;
 #[cfg(all(feature = "serial", unix))]
 pub mod serial;
 #[cfg(feature = "tokio")]
