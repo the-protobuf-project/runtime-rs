@@ -21,7 +21,7 @@
 //! See `DESIGN.md` in the crate folder for the layout, the decisions and the open
 //! questions, and `docs/vector-status.md` for the state of the shared vectors.
 
-#![no_std]
+#![cfg_attr(not(feature = "std"), no_std)]
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
@@ -29,4 +29,6 @@ extern crate alloc;
 
 pub mod core;
 pub mod error;
+#[cfg(feature = "tokio")]
+pub mod transport;
 pub mod wire;
