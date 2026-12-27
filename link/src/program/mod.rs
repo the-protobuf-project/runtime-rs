@@ -19,6 +19,7 @@
 mod actor;
 mod cmd;
 mod commands;
+pub mod current;
 mod exec;
 mod handler;
 mod hub;
@@ -28,6 +29,7 @@ mod lanes_tests;
 mod link;
 mod op;
 mod registry;
+mod reply;
 mod route;
 mod served;
 mod session;

@@ -2,14 +2,15 @@
 
 use std::sync::Arc;
 
-use tokio::sync::{mpsc, watch};
+use tokio::sync::watch;
 
 use super::LinkError;
 use super::actor::{Actor, ServedCall, Waiter};
-use super::cmd::Cmd;
+use super::current::Call;
 use super::hub::{Pending, Ready};
 use super::op::{Body, Op};
 use super::registry::Route;
+use super::reply::reply_when_done;
 use super::served::{Over, Phase, Served};
 use crate::core::{Event, EventCode};
 use crate::error::Status;
@@ -128,10 +129,22 @@ impl<T: Transport> Actor<T> {
                     items: tokio::sync::Mutex::new(items),
                     phase: phase_rx,
                 });
-                reply_when_done(tx, channel, call_id, async move { h.handle(served).await });
+                reply_when_done(
+                    tx,
+                    channel,
+                    call_id,
+                    None,
+                    async move { h.handle(served).await },
+                );
             }
             (Route::Unary(h), _) => {
-                reply_when_done(tx, channel, call_id, async move { h.handle(request).await });
+                let call = Call {
+                    phase: phase_rx,
+                    deadline: std::time::Duration::from_millis(u64::from(p.deadline_ms)),
+                };
+                reply_when_done(tx, channel, call_id, Some(call), async move {
+                    h.handle(request).await
+                });
             }
             (Route::Stream(_), None) => {}
         }
@@ -167,23 +180,4 @@ impl<T: Transport> Actor<T> {
             None => {}
         }
     }
-}
-
-/// Runs a handler on its own task and sends its result as the REPLY. A panic is INTERNAL,
-/// as is an error that is OK or above 16.
-fn reply_when_done(
-    tx: mpsc::UnboundedSender<Cmd>,
-    channel: usize,
-    call_id: u32,
-    fut: impl std::future::Future<Output = Result<Vec<u8>, Status>> + Send + 'static,
-) {
-    tokio::spawn(async move {
-        let (status, payload) = match tokio::spawn(fut).await {
-            Ok(Ok(p)) => (0, p),
-            Ok(Err(Status(s))) if (1..=16).contains(&s) => (u32::from(s), Vec::new()),
-            _ => (u32::from(Status::INTERNAL.0), Vec::new()),
-        };
-        let op = Op::new(channel, call_id, payload, Body::Reply { status });
-        let _ = tx.send(Cmd::Op(op));
-    });
 }

@@ -49,7 +49,10 @@ not: it refuses a socket that is not connected, a bad unit size and a required f
 | the session is lost | none | `Status(UNAVAILABLE)` |
 | the peer answered a status | none | `Status { code, detail }` for a non-zero status |
 
-A handler gets the REQUEST's remaining deadline and a `CancellationToken` that is cancelled on CANCEL, on expiry and on loss.
+When the call ends before a unary handler does (CANCEL, expiry, loss, the link closing) the handler's future is dropped and no reply goes; a handler
+that wants to know asks `program::current::ended()` (an owned future, the cause as a `LinkError`) and `program::current::deadline()`, as a stream handler
+asks `Served::ended`. A stream handler is not dropped: its `recv` and `send` return the cause, and a failed message (STREAM_FAILED) still makes its
+REPLY carry the status.
 
 ## Back-pressure and streams
 

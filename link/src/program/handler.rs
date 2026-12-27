@@ -8,7 +8,11 @@ use async_trait::async_trait;
 use crate::error::Status;
 
 /// Answers the calls of one method. The core hands a request over at once; the
-/// handler runs on its own task, and what it returns becomes the reply.
+/// handler runs on its own task, and what it returns becomes the reply. When the call ends
+/// before the handler does (the caller cancelled it, its deadline passed, the session was
+/// lost, the link closed) the future of the handler is dropped and no reply goes, as a Go
+/// handler's context is cancelled; [`current::ended`](super::current::ended) lets a handler
+/// learn it without being dropped first.
 #[async_trait]
 pub trait Handler: Send + Sync + 'static {
     /// Handles one request. `Ok` is the reply payload with status OK; `Err` ends the

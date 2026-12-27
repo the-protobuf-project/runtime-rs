@@ -100,16 +100,18 @@ impl Served {
     /// Resolves with the status when the call ends before the handler returns: the caller
     /// cancelled it, its deadline passed, the session was lost or a message of it failed.
     pub fn ended(&self) -> impl Future<Output = LinkError> + Send + use<> {
-        let mut phase = self.phase.clone();
-        async move {
-            match phase.wait_for(|p| matches!(p, Phase::Over(_))).await {
-                Ok(p) => match *p {
-                    Phase::Over(o) => o.error(),
-                    _ => LinkError::Closed,
-                },
-                Err(_) => LinkError::Closed,
-            }
-        }
+        wait_over(self.phase.clone())
+    }
+}
+
+/// Resolves when the call is over, with why; the link closing is `Closed`.
+pub(super) async fn wait_over(mut phase: watch::Receiver<Phase>) -> LinkError {
+    match phase.wait_for(|p| matches!(p, Phase::Over(_))).await {
+        Ok(p) => match *p {
+            Phase::Over(o) => o.error(),
+            _ => LinkError::Closed,
+        },
+        Err(_) => LinkError::Closed,
     }
 }
 
