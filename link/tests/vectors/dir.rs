@@ -67,8 +67,7 @@ pub fn run_case(c: &Case) -> Outcome {
         },
         Kind::Link(lc) if lc.spec.security => Outcome::Skip(SKIP_SECURITY),
         Kind::Link(lc) => {
-            let key = format!("{}/{}", c.file, c.name);
-            match run::run_case(lc, &key) {
+            match run::run_case(lc) {
                 Ok(()) => Outcome::Pass,
                 Err((at, msg)) => Outcome::Fail(failure(c, lc, at, &msg)),
             }

@@ -22,8 +22,3 @@ stream.linkvec                   41     41      0       0
 streaming.linkvec               359    359      0       0  
 total                          1665   1476      0     189  189 needs security
 ```
-
-Cases of the shared files that the runner helps (tests/vectors/run.rs; to fix in the link repository):
-
-- `security.linkvec/off_a_peer_required`: the case ends in a SETUP_TIMEOUT restart, which asks the nonce source, but has no nonce line (vectors.md: asking an empty queue fails the case); the runner queues 5566AA01, the value of the other setup_timeout cases
-- `security.linkvec/off_b_peer_required`: the case ends in a SETUP_TIMEOUT restart, which asks the nonce source, but has no nonce line (vectors.md: asking an empty queue fails the case); the runner queues 5566AA01, the value of the other setup_timeout cases

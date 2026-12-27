@@ -15,9 +15,6 @@ why) and checks the total: 1665 cases, 1476 passed, 0 failed, 189 skipped. With 
 `docs/vector-status.md`. The vectors are read from `testdata/vectors` after the sha256 list is checked (a missing, changed or unlisted
 file fails the test), or from the folder in `LINK_VECTORS`.
 
-The two cases of `security.linkvec` that end in a SETUP_TIMEOUT restart and have no nonce line (`off_a_peer_required`, `off_b_peer_required`)
-are the defects the Go runner already names; the Rust runner queues 5566AA01 for them, in a table of its own, and the status file lists them.
-
 ## Levels
 
 | Level | What | Where |

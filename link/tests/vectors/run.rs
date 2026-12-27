@@ -15,13 +15,6 @@ use crate::steps::Step;
 /// `wire_unit_size`, and the result does not depend on a larger one.
 const TX_BUFFER: usize = 1 << 17;
 
-/// Cases of the shared files that do not follow vectors.md, and the nonce the
-/// runner queues so that they run (see docs/vector-status.md).
-pub const DEFECTS: [(&str, u32); 2] = [
-    ("security.linkvec/off_a_peer_required", 0x5566_AA01),
-    ("security.linkvec/off_b_peer_required", 0x5566_AA01),
-];
-
 /// The core under test, the clock and the buffer of the `tx` steps.
 pub struct Run {
     pub core: Core<Ctx>,
@@ -108,13 +101,11 @@ impl Run {
 }
 
 /// Runs the steps of a case; the error names the first check that failed.
-pub fn run_steps(case: &LinkCase, key: &str) -> Result<(), (Option<usize>, String)> {
-    let mut ctx = Ctx {
+pub fn run_steps(case: &LinkCase) -> Result<(), (Option<usize>, String)> {
+    let ctx = Ctx {
         ignored: case.ignored.iter().cloned().collect(),
         ..Ctx::default()
     };
-    ctx.nonces
-        .extend(DEFECTS.iter().filter(|(k, _)| *k == key).map(|(_, n)| *n));
     let core = Core::new(case.spec.config.clone(), case.spec.facts, ctx)
         .map_err(|e| (None, format!("core.new: {e}")))?;
     let mut run = Run {
@@ -130,8 +121,8 @@ pub fn run_steps(case: &LinkCase, key: &str) -> Result<(), (Option<usize>, Strin
 }
 
 /// Runs a link case and catches a panic of the core as a failed case.
-pub fn run_case(case: &LinkCase, key: &str) -> Result<(), (Option<usize>, String)> {
-    catch_unwind(AssertUnwindSafe(|| run_steps(case, key))).unwrap_or_else(|p| {
+pub fn run_case(case: &LinkCase) -> Result<(), (Option<usize>, String)> {
+    catch_unwind(AssertUnwindSafe(|| run_steps(case))).unwrap_or_else(|p| {
         let m = p
             .downcast_ref::<String>()
             .cloned()
