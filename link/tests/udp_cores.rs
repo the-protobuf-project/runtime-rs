@@ -5,61 +5,12 @@ mod common;
 
 use std::time::{Duration, Instant};
 
-use common::rig::Rec;
-use link::core::{Config, Core, State};
-use link::transport::{Event, Transport};
+use common::node::Node;
+use link::core::{Config, State};
 use link::udp::{Listener, Options, Udp};
 use tokio::time::timeout;
 
 const T: Duration = Duration::from_secs(5);
-
-/// One core with its transport, driven on the real clock.
-struct Node<X: Transport> {
-    core: Core<Rec>,
-    t: X,
-    start: Instant,
-    buf: Vec<u8>,
-}
-
-impl<X: Transport> Node<X> {
-    fn new(t: X, nonce: u32, cfg: &Config) -> Self {
-        let core = Core::new(
-            cfg.clone(),
-            t.facts(),
-            Rec {
-                nonce,
-                ..Rec::default()
-            },
-        )
-        .unwrap();
-        let buf = vec![0; core.wire_unit_size()];
-        Self {
-            core,
-            t,
-            start: Instant::now(),
-            buf,
-        }
-    }
-
-    async fn pump(&mut self) {
-        let now = self.start.elapsed().as_millis() as u64;
-        while let Ok(Some(ev)) = timeout(Duration::from_millis(2), self.t.recv()).await {
-            match ev {
-                Event::Up { .. } => self
-                    .core
-                    .transport_up(self.core.latest_nonce() + 7, now)
-                    .unwrap(),
-                Event::Down(_) => self.core.transport_down(now).unwrap(),
-                Event::UnitSize(n) => self.core.set_mtu(n, now).unwrap(),
-                Event::Received(d) => self.core.receive(&d, now).unwrap(),
-            }
-        }
-        self.core.tick(now).unwrap();
-        while let Some(n) = self.core.poll_send(&mut self.buf, now).unwrap() {
-            self.t.send(&self.buf[..n]).await.unwrap();
-        }
-    }
-}
 
 #[tokio::test]
 async fn two_cores_open_a_session_over_udp_and_exchange_a_call() {

@@ -31,6 +31,8 @@ pub mod core;
 pub mod error;
 #[cfg(feature = "memory")]
 pub mod memory;
+#[cfg(all(feature = "serial", unix))]
+pub mod serial;
 #[cfg(feature = "tokio")]
 pub mod transport;
 #[cfg(feature = "udp")]

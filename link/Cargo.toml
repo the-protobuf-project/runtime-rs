@@ -29,10 +29,15 @@ tokio = ["std", "dep:tokio", "dep:async-trait"]
 memory = ["tokio"]
 # The UDP transport: connect, using a socket, and a listener for one link per remote address.
 udp = ["tokio"]
+# The serial transport (a tty as a byte stream, macOS and Linux); termios through rustix, safe.
+serial = ["tokio", "dep:rustix"]
 
 [dependencies]
 tokio = { workspace = true, optional = true }
 async-trait = { workspace = true, optional = true }
+# Already in Cargo.lock (1.1.6, through other crates); safe termios, open and read and write.
+rustix = { version = "1.1", default-features = false, features = ["std", "termios", "fs"], optional = true }
 
 [dev-dependencies]
 tokio = { workspace = true }
+rustix = { version = "1.1", default-features = false, features = ["std", "termios", "fs", "pty"] }
