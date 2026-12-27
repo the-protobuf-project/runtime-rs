@@ -31,6 +31,8 @@ memory = ["tokio"]
 udp = ["tokio"]
 # The serial transport (a tty as a byte stream, macOS and Linux); termios through rustix, safe.
 serial = ["tokio", "dep:rustix"]
+# The program layer: Connect and Use, the Link contract on a task over a transport.
+program = ["tokio"]
 
 [dependencies]
 tokio = { workspace = true, optional = true }

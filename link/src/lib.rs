@@ -12,9 +12,17 @@
 //!   with the time in milliseconds, and the core reports to a `Listener`.
 //! - [`error`] holds the local results of the C contract and the status of a call.
 //!
+//! Each of these needs tokio and sits behind a cargo feature:
+//!
+//! - `tokio` ([`transport`]): the `Transport` trait, its facts and events.
+//! - `memory` ([`memory`]): a wire of two ends with the bad link profiles of the other runtimes.
+//! - `udp` ([`udp`]): UDP datagrams, connected, borrowed, or from a listener.
+//! - `serial` ([`serial`]): a tty as a byte stream, macOS and Linux, termios through `rustix`.
+//! - `program` ([`program`]): `connect` and `using`, the `Link` contract on a task.
+//!
 //! Security (spec section 10) is not built: the 189 vector cases that need it are
-//! skipped by name and counted. The transports and the program layer that owns a
-//! core follow.
+//! skipped by name and counted. Streaming calls, a codec layer and the other
+//! transports (CAN, MQTT, Bluetooth) are not built either.
 //!
 //! # Design
 //!
@@ -31,6 +39,8 @@ pub mod core;
 pub mod error;
 #[cfg(feature = "memory")]
 pub mod memory;
+#[cfg(feature = "program")]
+pub mod program;
 #[cfg(all(feature = "serial", unix))]
 pub mod serial;
 #[cfg(feature = "tokio")]
