@@ -21,8 +21,8 @@
 //! - `program` ([`program`]): `connect` and `using`, the `Link` contract on a task.
 //!
 //! Security (spec section 10) is not built: the 189 vector cases that need it are
-//! skipped by name and counted. Streaming calls, a codec layer and the other
-//! transports (CAN, MQTT, Bluetooth) are not built either.
+//! skipped by name and counted. A codec layer and the other transports (CAN, MQTT,
+//! Bluetooth) are not built either.
 //!
 //! # Design
 //!

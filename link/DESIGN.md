@@ -1,6 +1,6 @@
 # Link for Rust: design
 
-Status: `wire`, `core` and the vector runner are built (1476 of 1665 vector cases pass, 189 are skipped for security, 0 fail); the transports (memory, UDP, serial) and the program layer (publish, subscribe, call, serve, no streaming) are built behind cargo features and tested; security, streaming in the program layer, codecs and the other transports are not built. This file is the plan for the crate `tpp-link` (library name `link`, folder `link`) of runtime-rs, the
+Status: `wire`, `core` and the vector runner are built (1476 of 1665 vector cases pass, 189 are skipped for security, 0 fail); the transports (memory, UDP, serial) and the program layer (publish, subscribe, call, serve, the three streaming shapes) are built behind cargo features and tested; security, codecs and the other transports are not built. This file is the plan for the crate `tpp-link` (library name `link`, folder `link`) of runtime-rs, the
 Rust runtime of Link, a message link between devices and anything else. The first package builds `wire`, `core` and the vector runner
 (steps 1 to 3 of the order of work below); the transports and the program layer are the next package. The design is written from
 `spec.md` (sections 1 to 8 and 14), `vectors.md` and `api.md` of the link repository, with the Go runtime (`runtime-go/link`, finished)
@@ -55,7 +55,7 @@ Rules of the tree:
 | 4 | `Link` is one concrete, cloneable handle, not a trait object | There is one implementation (an owner over a core); the transports vary below it, by trait |
 | 5 | Connect owns its transport, Use borrows it, both return `Link` | As `runtime-go` and `streams`; the Rust names are `connect` and `using` (`use` is a keyword) |
 | 6 | Each transport is a module behind its own feature | `serial` does not pull Bluetooth |
-| 7 | Stream window default 4; `StreamWindow::OFF` turns streaming off | As Kotlin and Go; the zero `Config` streams |
+| 7 | Stream window default 4; `program::STREAM_WINDOW_OFF` turns streaming off | As Kotlin and Go. The core reads 0 as off, so the program layer reads a `stream_window` of 0 as `DEFAULT_STREAM_WINDOW` and the sentinel as 0 |
 | 8 | The 189 cases that need security are skipped by name and counted | Security (spec section 10) is not built; 1476 + 189 = 1665 |
 | 9 | Dropping a future is cancelling it | A dropped `call` sends one CANCEL, the Rust form of the cancelled context of Go |
 | 10 | Vectors are data in `testdata/vectors`, read at run time | No `include_str` of 2.3 MB; the sha256 list catches a changed file |
