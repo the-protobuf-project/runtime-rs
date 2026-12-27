@@ -33,4 +33,6 @@ pub mod error;
 pub mod memory;
 #[cfg(feature = "tokio")]
 pub mod transport;
+#[cfg(feature = "udp")]
+pub mod udp;
 pub mod wire;

@@ -27,6 +27,8 @@ std = []
 tokio = ["std", "dep:tokio", "dep:async-trait"]
 # The memory transport: two ends of a wire in one process, with the bad link profiles.
 memory = ["tokio"]
+# The UDP transport: connect, using a socket, and a listener for one link per remote address.
+udp = ["tokio"]
 
 [dependencies]
 tokio = { workspace = true, optional = true }

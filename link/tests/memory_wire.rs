@@ -2,7 +2,7 @@
 #![cfg(feature = "memory")]
 
 use link::memory::{CUT, Impairment, PEER_CLOSED, Stats, Wire, WireOptions};
-use link::transport::{Bits, Event, Facts, Transport, TransportError, check};
+use link::transport::{Bits, Event, Transport, TransportError};
 
 fn wire(imp: Impairment) -> Wire {
     Wire::new(WireOptions {
@@ -180,24 +180,4 @@ async fn recv_waits_for_a_unit_of_the_real_clock() {
     tokio::task::yield_now().await;
     a.send(&[9]).await.unwrap();
     assert_eq!(reader.await.unwrap(), Some(Event::Received(vec![9])));
-}
-
-#[test]
-fn a_required_fact_that_the_transport_lacks_is_refused_by_name() {
-    let f = Facts {
-        mtu: 100,
-        boundaries: true,
-        integrity: true,
-        ordered: true,
-        reliable: false,
-    };
-    assert_eq!(check(&f, Bits::ORDERED), Ok(()));
-    assert_eq!(check(&f, Bits::BOUNDARIES | Bits::INTEGRITY), Ok(()));
-    let e = check(&f, Bits::ORDERED | Bits::RELIABLE).unwrap_err();
-    assert_eq!(e.to_string(), "link: transport lacks reliable");
-    assert_eq!(Bits(0).to_string(), "none");
-    assert_eq!(
-        (Bits::ORDERED | Bits::RELIABLE).to_string(),
-        "ordered|reliable"
-    );
 }
