@@ -123,7 +123,8 @@ the core was given. **Two ends join by the caller's nonce and the call id**: `my
 
 `cargo run --release -p tpp-link --example trace_cost --features program,memory,trace` (and without
 `trace`) prints the p50, p99 and mean of an echo call of 12 bytes over the memory pair and the cost of
-one event in the core. On the machine of the work (a Mac, a busy one, the figures move by about 4 %
-between runs): the core adds about 2 ns for an event, 100 allowed; a call with an empty sink is about
-3 % over the same build with no sink (3 % allowed), and with the ring and the recorder about 8 % (10 %
-allowed). The budgets are the design's and are checked by running the example, not by a test.
+one event in the core. On the machine of the work (a Mac, a busy one, the figures move by about 4 % with the position of a
+variant in the run): the core adds about 2 ns for an event, 100 allowed; a call with an empty sink is 3 to 4 %
+over the same build with no sink (3 % allowed: at the budget, not clearly past it), and with the ring and the
+recorder 3 to 6 % (10 % allowed). Against a build with the feature off the same two are 8 to 12 % and 10
+to 12 %. The budgets are the design's and are checked by running the example, not by a test.
