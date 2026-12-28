@@ -69,6 +69,10 @@ pub async fn run(args: &[String], out: &mut dyn Write, errw: &mut dyn Write) -> 
         let _ = writeln!(errw, "{USAGE}");
         return EXIT_USAGE;
     };
+    #[cfg(feature = "mqtt")]
+    if super::mqtt_host::wanted(&args) {
+        return super::mqtt_host::run(&args, case, out, errw).await;
+    }
     let ports = match &args[..] {
         [l, r] | [l, r, _] => port(l).zip(port(r)),
         _ => None,

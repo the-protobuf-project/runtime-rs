@@ -18,3 +18,7 @@ pub mod device;
 pub mod dur;
 pub mod generated;
 pub mod host;
+#[cfg(feature = "mqtt")]
+pub mod mqtt_device;
+#[cfg(feature = "mqtt")]
+pub mod mqtt_host;

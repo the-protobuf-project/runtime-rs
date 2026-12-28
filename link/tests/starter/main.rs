@@ -20,6 +20,7 @@ mod cli;
 mod golden;
 mod limits;
 mod memory;
+mod mqtt;
 mod payload;
 mod repo;
 mod rig;

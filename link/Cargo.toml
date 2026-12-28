@@ -158,3 +158,8 @@ required-features = ["program", "memory"]
 [[example]]
 name = "starter_host"
 required-features = ["program", "udp", "protobuf"]
+
+# The device of the starter over an MQTT 5 broker (the host is starter_host with -mqtt, built with the feature mqtt).
+[[example]]
+name = "starter_device"
+required-features = ["program", "mqtt", "protobuf"]
