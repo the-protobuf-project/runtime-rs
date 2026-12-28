@@ -23,7 +23,8 @@ name = "link"
 
 [features]
 default = ["std"]
-# The layers above `core` (transports, the program layer) need std. `wire` and `core` build without it.
+# The layers above `core` (transports, the program layer) need std. `wire`, `core`, `codec` and `error` build
+# without it (`--no-default-features`: `no_std` with `alloc`), with or without `trace`; tools/check_no_std.sh checks it.
 std = []
 # The transport trait and the layers above the core, on tokio.
 tokio = ["std", "dep:tokio", "dep:async-trait"]

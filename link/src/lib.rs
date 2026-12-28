@@ -11,8 +11,12 @@
 //!   thread, no I/O. The caller drives it with `receive`, `tick` and `poll_send`, each
 //!   with the time in milliseconds, and the core reports to a `Listener`.
 //! - [`error`] holds the local results of the C contract and the status of a call.
+//! - [`codec`] holds the `Codec` trait and the raw codec (the protobuf codec is behind `protobuf`).
+//! - with the feature `trace`, the trace sites of the core (the hosted recorder, `trace`, needs `std`).
 //!
-//! Each of these needs tokio and sits behind a cargo feature:
+//! These four build with `--no-default-features`: the crate is then `no_std` and uses `alloc`. The feature
+//! `std` is on by default, and `tools/check_no_std.sh` builds both ways. The layers above need std and, but for
+//! `provider`, tokio; each sits behind a cargo feature:
 //!
 //! - `tokio` ([`transport`]): the `Transport` trait, its facts and events.
 //! - `memory` ([`memory`]): a wire of two ends with the bad link profiles of the other runtimes.

@@ -6,6 +6,8 @@
 //! 3 capnp, 4 cbor, 5 json. The typed functions of `program::typed` take a codec and
 //! work on top of the byte calls of the `Link`; the core agrees the id with the peer.
 
+use alloc::string::String;
+use alloc::vec::Vec;
 use core::fmt;
 
 #[cfg(feature = "protobuf")]
