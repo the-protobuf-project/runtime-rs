@@ -1,6 +1,7 @@
-//! The host of the starter over UDP: `starter_host LOCAL_PORT REMOTE_PORT [REMOTE_HOST]`.
+//! The host of the starter over UDP: `starter_host [-case bounds] LOCAL_PORT REMOTE_PORT [REMOTE_HOST]`.
 //!
-//! It runs eight phases against a device that serves the starter Thermometer (the C device of
+//! It runs eight phases (with `-case bounds`, the twelve steps of the case of the starter README
+//! at and around the limits of the contract) against a device that serves the starter Thermometer (the C device of
 //! runtime-cpp, the Go device, or the Rust device of the test `starter`) and says what it saw,
 //! one line each, beginning with `host: `. See examples/README.md.
 #![forbid(unsafe_code)]

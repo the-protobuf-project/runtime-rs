@@ -1,10 +1,11 @@
-//! The host of the starter: eight phases against any device that serves the starter
-//! Thermometer (the C and the C++ device of runtime-cpp, the Go device, the device of this
-//! folder), over any link made with [`config`].
+//! The host of the starter: eight phases, and the case `bounds`, against any device that serves
+//! the starter Thermometer (the C and the C++ device of runtime-cpp, the Go device, the device of
+//! this folder), over any link made with [`config`].
 //!
 //! Every line of a run begins with `host: `; they are the lines of the Go host and the C host,
 //! which the scripts of the C starter check.
 
+mod bounds;
 mod ends;
 mod phases;
 mod readings;
@@ -17,9 +18,12 @@ use std::time::Duration;
 use link::codec::Prost;
 use link::core::Config;
 use link::program::{Link, LinkError};
+use tokio::task::JoinHandle;
 
 use super::generated::host::acme::thermo::v1::thermometer_link::Thermometer;
 use super::generated::host::link_table as table;
+#[allow(unused_imports)] // used by the tests of the starter, not by the example
+pub use bounds::BOUNDS_STEPS;
 use readings::Readings;
 
 /// The number of phases of [`run`].
@@ -68,6 +72,11 @@ fn code(e: &LinkError) -> Result<u8, String> {
     }
 }
 
+/// The status of a call that the device answered with one, or `None` for any other error.
+pub fn status_code(e: &LinkError) -> Option<u8> {
+    code(e).ok()
+}
+
 /// A failed check: what was seen, and the error of the link when there was one.
 fn problem(seen: String, err: Option<String>) -> String {
     err.map_or(seen.clone(), |e| format!("{seen}: {e}"))
@@ -80,10 +89,12 @@ impl Host<'_> {
     }
 }
 
-/// Runs the phases over `link`, which must have been made with [`config`]. It writes the
-/// lines of the run to `out` and returns `Ok` when every check held, else the failure, which
-/// names the phase. It does not close the link.
-pub async fn run(link: &Arc<dyn Link>, out: &mut dyn Write) -> Outcome {
+/// A host on `link`, which must have been made with [`config`], subscribed to the readings, and
+/// the task that collects them; it has said the line of the table.
+fn start<'a>(
+    link: &Arc<dyn Link>,
+    out: &'a mut dyn Write,
+) -> Result<(Host<'a>, JoinHandle<()>), String> {
     let svc = Thermometer::using(link, Prost);
     let mut sub = svc.publish_reading.subscribe().map_err(|e| e.to_string())?;
     let rd = Arc::new(Readings::new());
@@ -102,7 +113,26 @@ pub async fn run(link: &Arc<dyn Link>, out: &mut dyn Write) -> Outcome {
         rd,
     };
     h.say(table_line());
+    Ok((h, collector))
+}
+
+/// Runs the phases over `link`, which must have been made with [`config`]. It writes the
+/// lines of the run to `out` and returns `Ok` when every check held, else the failure, which
+/// names the phase. It does not close the link.
+pub async fn run(link: &Arc<dyn Link>, out: &mut dyn Write) -> Outcome {
+    let (mut h, collector) = start(link, out)?;
     let result = h.phases().await;
+    collector.abort();
+    result
+}
+
+/// Runs the case `bounds` of the starter README over `link` (made with [`config`]): the twelve
+/// steps at and around the limits of the contract. It writes `host: bounds N: ok` after each step
+/// and `host: bounds passed` at the end, or `host: FAILED in bounds step N: ...` and returns the
+/// failure. It does not close the link.
+pub async fn bounds(link: &Arc<dyn Link>, out: &mut dyn Write) -> Outcome {
+    let (mut h, collector) = start(link, out)?;
+    let result = h.bounds().await;
     collector.abort();
     result
 }

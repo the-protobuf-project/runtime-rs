@@ -63,11 +63,16 @@ impl Readings {
 
     /// Waits until `n` readings have arrived, at most one phase.
     pub(super) async fn wait_count(&self, n: usize) -> Result<(), ()> {
+        self.wait_within(n, TIMEOUT).await
+    }
+
+    /// Waits until `n` readings have arrived, at most `limit`.
+    pub(super) async fn wait_within(&self, n: usize, limit: Duration) -> Result<(), ()> {
         let wait = async {
             while self.count() < n {
                 sleep(Duration::from_millis(5)).await;
             }
         };
-        timeout(TIMEOUT, wait).await.map_err(|_| ())
+        timeout(limit, wait).await.map_err(|_| ())
     }
 }

@@ -1,4 +1,4 @@
-//! The command line of the host: `starter_host LOCAL_PORT REMOTE_PORT [REMOTE_HOST]`.
+//! The command line of the host: `starter_host [-case bounds] LOCAL_PORT REMOTE_PORT [REMOTE_HOST]`.
 //!
 //! The same arguments, the same lines and the same exit codes as the Go host and the C host:
 //! 0 when every phase passed, 1 when one failed, 2 for a wrong command line, 4 when the local
@@ -25,6 +25,39 @@ const UNIT: usize = 244;
 const LIMIT: Duration = Duration::from_secs(60);
 const LOOPBACK: &str = "127.0.0.1";
 
+/// What a run does: the eight phases, or the case `bounds` of the starter README.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Case {
+    /// The eight phases.
+    Phases,
+    /// The twelve steps at and around the limits of the contract.
+    Bounds,
+}
+
+/// The usage line.
+const USAGE: &str = "usage: starter_host [-case bounds] LOCAL_PORT REMOTE_PORT [REMOTE_HOST]";
+
+/// Takes `-case NAME` or `-case=NAME` (also with two dashes) out of `args`, wherever it stands:
+/// the rest, and the case. `None` for a name that is neither `phases` nor `bounds`, or a `-case` with
+/// no name.
+pub fn split_case(args: &[String]) -> Option<(Vec<String>, Case)> {
+    let (mut rest, mut name, mut it) = (Vec::new(), "", args.iter());
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "-case" | "--case" => name = it.next()?,
+            s if s.starts_with("-case=") || s.starts_with("--case=") => {
+                name = &s[s.find('=')? + 1..]
+            }
+            _ => rest.push(a.clone()),
+        }
+    }
+    match name {
+        "" | "phases" => Some((rest, Case::Phases)),
+        "bounds" => Some((rest, Case::Bounds)),
+        _ => None,
+    }
+}
+
 /// A port number, 1 to 65535.
 fn port(s: &str) -> Option<u16> {
     s.parse().ok().filter(|p| *p >= 1)
@@ -32,15 +65,16 @@ fn port(s: &str) -> Option<u16> {
 
 /// The program: the exit code, with the transcript on `out` and the usage on `errw`.
 pub async fn run(args: &[String], out: &mut dyn Write, errw: &mut dyn Write) -> i32 {
-    let ports = match args {
+    let Some((args, case)) = split_case(args) else {
+        let _ = writeln!(errw, "{USAGE}");
+        return EXIT_USAGE;
+    };
+    let ports = match &args[..] {
         [l, r] | [l, r, _] => port(l).zip(port(r)),
         _ => None,
     };
     let Some((local, remote)) = ports else {
-        let _ = writeln!(
-            errw,
-            "usage: starter_host LOCAL_PORT REMOTE_PORT [REMOTE_HOST]"
-        );
+        let _ = writeln!(errw, "{USAGE}");
         return EXIT_USAGE;
     };
     let peer = args.get(2).map_or(LOOPBACK, String::as_str);
@@ -75,7 +109,13 @@ pub async fn run(args: &[String], out: &mut dyn Write, errw: &mut dyn Write) -> 
             return EXIT_FAILED;
         }
     };
-    let result = match timeout(LIMIT, host::run(&link, out)).await {
+    let run = async {
+        match case {
+            Case::Phases => host::run(&link, out).await,
+            Case::Bounds => host::bounds(&link, out).await,
+        }
+    };
+    let result = match timeout(LIMIT, run).await {
         Ok(r) => r,
         Err(_) => Err(format!("the run took longer than {} s", LIMIT.as_secs())),
     };

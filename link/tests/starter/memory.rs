@@ -37,7 +37,7 @@ async fn the_host_passes_all_eight_phases_against_the_rust_device() {
         "host: PublishReading: 3 readings, ",
         "host: ConfigureReporting: asked 100 ms, answered 100 ms, status 0",
         "host: ConfigureReporting: readings now arrive every ",
-        "host: ConfigureReporting: asked 50 ms, status 0, answered 100 ms",
+        "host: ConfigureReporting: asked 50 ms, status 3, answered 0 ms",
         "host: ConfigureReporting: asked 61000 ms, status 3, answered 0 ms",
         "host: ReplayReadings: 10 items in order, ",
         "host: ReplayReadings: count 61 refused, status 3 (INVALID_ARGUMENT), 0 items",
@@ -56,12 +56,8 @@ async fn the_host_passes_all_eight_phases_against_the_rust_device() {
     }
     let dev = said.lock().unwrap().clone();
     for want in [
-        "ConfigureReporting served: 100 ms asked, now 100 ms",
-        "ConfigureReporting served: 50 ms asked, now 100 ms",
-        "ConfigureReporting served: 61000 ms asked (refused)",
+        "interval 100 ms",
         "ReplayReadings served: 10 asked, 10 in the ring",
-        "ReplayReadings served: 61 (refused)",
-        "ReplayReadings served: 0 (refused)",
     ] {
         assert_eq!(
             has(&dev, want),
@@ -69,6 +65,10 @@ async fn the_host_passes_all_eight_phases_against_the_rust_device() {
             "the device said other than one line with {want:?}: {dev:?}"
         );
     }
+    // Both edges of the interval and both counts outside 1 to 60 are refused, two of each.
+    assert_eq!(has(&dev, "refused ConfigureReporting"), 2, "{dev:?}");
+    assert_eq!(has(&dev, "refused ReplayReadings"), 2, "{dev:?}");
+    assert_eq!(has(&dev, "interval "), 1, "{dev:?}");
     // The cancel phase ends once as cancelled; the deadline phase as cancelled or as deadline exceeded.
     assert_eq!(has(&dev, "ReplayReadings ended: "), 2, "{dev:?}");
     drop(wire);

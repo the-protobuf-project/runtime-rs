@@ -1,15 +1,14 @@
 //! The two served members of the device.
 
 use std::sync::Arc;
-use std::time::Duration;
 
 use link::codec::Prost;
 use link::error::Status;
 use link::program::typed::Sender;
 use link::program::{LinkError, Stop};
 
-use super::super::dur::{duration, ms};
-use super::{Dev, Device, MAX_INTERVAL, MIN_INTERVAL, RING, SERVICE};
+use super::limits::{count_of, interval_of};
+use super::{Dev, Device, SERVICE};
 use crate::acme::thermo::v1::{
     ConfigureReportingRequest, ConfigureReportingResponse, ReplayReadingsRequest,
     ReplayReadingsResponse,
@@ -31,29 +30,23 @@ impl Device {
     }
 }
 
-/// ConfigureReporting: an interval below 100 ms is made 100 ms (the answer says so); none, or
-/// above 60 s, is INVALID_ARGUMENT.
+/// ConfigureReporting: an interval from 100 ms to 60 s is the one in use from now on, and the
+/// answer holds it as asked, to the nanosecond. A missing interval, one below 100 ms (a negative
+/// one too) or above 60 s is INVALID_ARGUMENT with no answer and no change: the interval in use
+/// stays (decided 2026-12-28).
 async fn configure(
     d: Arc<Dev>,
     q: ConfigureReportingRequest,
 ) -> Result<ConfigureReportingResponse, Status> {
-    let asked = ms(&q.interval);
-    let too_long = asked > MAX_INTERVAL.as_millis() as i64;
-    if q.interval.is_none() || too_long {
-        (d.say)(format!(
-            "{SERVICE}.ConfigureReporting served: {asked} ms asked (refused)"
-        ));
+    let Some(now) = interval_of(&q.interval) else {
+        (d.say)("refused ConfigureReporting".to_owned());
         return Err(Status::INVALID_ARGUMENT);
-    }
-    let now = Duration::from_millis(asked as u64).max(MIN_INTERVAL);
+    };
     d.lock().interval = now;
     d.changed.notify_one();
-    (d.say)(format!(
-        "{SERVICE}.ConfigureReporting served: {asked} ms asked, now {} ms",
-        now.as_millis()
-    ));
+    (d.say)(format!("interval {} ms", now.as_millis()));
     Ok(ConfigureReportingResponse {
-        interval: Some(duration(now.as_millis() as i64)),
+        interval: q.interval,
     })
 }
 
@@ -65,23 +58,21 @@ fn ended(e: &LinkError) -> &'static str {
     }
 }
 
-/// ReplayReadings: the last `count` readings, oldest first, one message each, taken when the
-/// call starts, so the ring may go on while a slow host takes its time. The call ends OK after
-/// the last item; a cancel or a deadline ends it early (the handler is dropped, or its send
-/// returns the status).
+/// ReplayReadings: the last `count` readings (all of them when fewer are stored), oldest first, one
+/// message each, taken when the call starts, so the ring may go on while a slow host takes its
+/// time. The call ends OK after the last item; a cancel or a deadline ends it early (the handler
+/// is dropped, or its send returns the status). A count below 1 or above 60 is INVALID_ARGUMENT
+/// and no item is sent.
 async fn replay(
     d: Arc<Dev>,
     q: ReplayReadingsRequest,
     out: Sender<ReplayReadingsResponse, Prost>,
 ) -> Result<(), Status> {
-    if !(1..=RING as i32).contains(&q.count) {
-        (d.say)(format!(
-            "{SERVICE}.ReplayReadings served: {} (refused)",
-            q.count
-        ));
+    let Some(count) = count_of(q.count) else {
+        (d.say)("refused ReplayReadings".to_owned());
         return Err(Status::INVALID_ARGUMENT);
-    }
-    let items = d.last(q.count as usize);
+    };
+    let items = d.last(count);
     (d.say)(format!(
         "{SERVICE}.ReplayReadings served: {} asked, {} in the ring",
         q.count,

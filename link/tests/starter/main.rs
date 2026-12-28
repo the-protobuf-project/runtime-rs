@@ -15,8 +15,11 @@ mod acme;
 #[path = "../../examples/starter/mod.rs"]
 mod starter;
 
+mod bounds;
 mod cli;
 mod golden;
+mod limits;
 mod memory;
 mod payload;
 mod repo;
+mod rig;

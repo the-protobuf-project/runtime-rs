@@ -165,7 +165,7 @@ the link repository (a topic, a call and a server stream), as the Go runtime has
 - `starter/acme.rs`: the payload messages as prost types written by hand, checked against the
   descriptor set of the proto field by field;
 - `starter_host`: `cargo run -p tpp-link --features program,udp,protobuf --example starter_host -- 4001 4000`
-  runs eight phases against a device and prints the same `host: ...` lines as the Go and the C host;
+  runs eight phases (`-case bounds`: the twelve steps at the limits) and prints the `host: ...` lines of the Go host;
   it has passed against the C device and the C++ device of runtime-cpp over UDP on 127.0.0.1;
 - a Rust device on the generated code of the role device, tested with the host over the memory
   transport (`cargo test -p tpp-link --all-features --test starter`).

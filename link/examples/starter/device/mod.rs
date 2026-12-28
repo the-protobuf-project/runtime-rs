@@ -3,9 +3,15 @@
 //! interval and `ReplayReadings` that sends the ring, oldest first.
 //!
 //! It is the device of the C starter in Rust: the same bounds, the same answers and the same
-//! lines (without the `device: ` that a program puts in front).
+//! lines (without the `device: ` that a program puts in front). A value outside the contract is
+//! refused with INVALID_ARGUMENT and changes nothing; the limits themselves are accepted
+//! ([`interval_of`] and [`count_of`] say which values those are).
 
+mod limits;
 mod serve;
+
+#[allow(unused_imports)] // used by the tests of the starter, not by the example
+pub use limits::{count_of, interval_of};
 
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
@@ -27,7 +33,9 @@ use crate::acme::thermo::v1::{PublishReadingRequest, Reading};
 /// The size of the ring: how many readings the device keeps.
 const RING: usize = 60;
 const DEFAULT_INTERVAL: Duration = Duration::from_millis(500);
+/// The shortest interval of the contract.
 const MIN_INTERVAL: Duration = Duration::from_millis(100);
+/// The longest interval of the contract.
 const MAX_INTERVAL: Duration = Duration::from_secs(60);
 const RAMP_LOW: i32 = 1000;
 const RAMP_HIGH: i32 = 14999;

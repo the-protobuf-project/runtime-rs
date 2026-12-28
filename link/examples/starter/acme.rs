@@ -48,7 +48,9 @@ pub mod thermo {
         /// The response of ConfigureReporting.
         #[derive(Clone, PartialEq, prost::Message)]
         pub struct ConfigureReportingResponse {
-            /// The interval in use.
+            /// The interval now in use, which is the one asked: the device never changes a value. A
+            /// value outside the range of the request is refused with INVALID_ARGUMENT, and then
+            /// there is no response.
             #[prost(message, optional, tag = "1")]
             pub interval: Option<Duration>,
         }

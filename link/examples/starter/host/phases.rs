@@ -8,7 +8,7 @@ use super::super::dur::{duration, ms};
 use super::{Host, Outcome, TIMEOUT, code, problem, table};
 use crate::acme::thermo::v1::ConfigureReportingRequest;
 
-/// The shortest interval that the device makes, the lower bound of the proto.
+/// The shortest interval that the device accepts, the lower bound of the proto.
 const MIN_INTERVAL: i64 = 100;
 
 impl Host<'_> {
@@ -95,16 +95,12 @@ impl Host<'_> {
         Ok(())
     }
 
-    /// Asks for an interval that is too short, which the device makes 100 ms, and for one that
-    /// is too long, which it refuses.
+    /// Asks for an interval that is too short and for one that is too long: the device refuses
+    /// both with INVALID_ARGUMENT and answers nothing.
     pub(super) async fn edges(&mut self) -> Outcome {
         for ask in [50, 61000] {
             let (answered, status) = self.configure_once(ask).await?;
-            let held = match ask {
-                50 => status == 0 && answered == MIN_INTERVAL,
-                _ => status == 3,
-            };
-            if !held {
+            if status != 3 || answered != 0 {
                 return Err(format!("{ask} ms: status {status}, interval {answered} ms"));
             }
             self.say(format!(
