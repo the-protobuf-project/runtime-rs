@@ -21,6 +21,7 @@
 //! - `tokio` ([`transport`]): the `Transport` trait, its facts and events.
 //! - `memory` ([`memory`]): a wire of two ends with the bad link profiles of the other runtimes.
 //! - `udp` ([`udp`]): UDP datagrams, connected, borrowed, or from a listener.
+//! - `mqtt` ([`mqtt`]): MQTT 5 through a broker, one PUBLISH for each unit, as a device or as a host.
 //! - `serial` ([`serial`]): a tty as a byte stream, macOS and Linux, termios through `rustix`.
 //! - `program` ([`program`]): `connect` and `using`, the `Link` contract on a task, and
 //!   the typed functions over a [`codec::Codec`].
@@ -51,6 +52,8 @@ pub mod core;
 pub mod error;
 #[cfg(feature = "memory")]
 pub mod memory;
+#[cfg(feature = "mqtt")]
+pub mod mqtt;
 #[cfg(feature = "program")]
 pub mod program;
 #[cfg(feature = "provider")]

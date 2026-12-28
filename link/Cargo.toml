@@ -34,6 +34,8 @@ memory = ["tokio"]
 udp = ["tokio"]
 # The serial transport (a tty as a byte stream, macOS and Linux); termios through rustix, safe.
 serial = ["tokio", "dep:rustix"]
+# The MQTT 5 transport (spec section 4.7): one PUBLISH for each unit, on rumqttc, the client that streams uses.
+mqtt = ["tokio", "dep:rumqttc"]
 # The program layer: Connect and Use, the Link contract on a task over a transport.
 program = ["tokio"]
 # The protobuf codec (id 1) on prost, for the typed functions of the program layer.
@@ -54,6 +56,9 @@ async-trait = { workspace = true, optional = true }
 # Already in Cargo.lock (1.1.6, through other crates); safe termios, open and read and write.
 rustix = { version = "1.1", default-features = false, features = ["std", "termios", "fs"], optional = true }
 prost = { workspace = true, optional = true }
+# The MQTT 5 client of the feature `mqtt`: the same version, source and features as the streams crate. Its own
+# TLS and crypto-provider code is not built for Link (spec 4.7: TLS is the deployment's, not Link's).
+rumqttc = { version = "0.25", optional = true, default-features = false, features = ["use-rustls-no-provider"] }
 # The provider of the crypto interface (feature `provider`). All three are in Cargo.lock already.
 # ring (0.17.14) gives ChaCha20-Poly1305, SHA-256, HMAC-SHA-256, the system random source and the
 # constant-time compare; its X25519 takes only a key that it generates, so X25519 with a chosen
@@ -72,6 +77,8 @@ prost-types = "0.14"
 prost-reflect = { workspace = true }
 # Reads the Noise test vector (testdata/noise).
 serde_json = { workspace = true }
+# An in-process MQTT 5 broker on 127.0.0.1, as in the tests of streams, so the tests of the feature `mqtt` need no broker.
+rumqttd = { version = "0.20", default-features = false }
 rustix = { version = "1.1", default-features = false, features = ["std", "termios", "fs", "pty"] }
 
 # The primitives of the provider against published vectors (feature `provider`).

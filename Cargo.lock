@@ -9670,6 +9670,8 @@ dependencies = [
  "prost-reflect",
  "prost-types",
  "ring",
+ "rumqttc",
+ "rumqttd",
  "rustix 1.1.6",
  "serde_json",
  "subtle",
