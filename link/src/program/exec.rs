@@ -118,6 +118,10 @@ impl<T: Transport> Actor<T> {
             Some(s) => (u32::from(s.0), &[][..]),
             None => (status, &o.payload[..]),
         };
+        #[cfg(feature = "trace")]
+        if let Some(t) = o.handler.take() {
+            self.trace_edges(o.channel, o.id, status, t);
+        }
         let mut r = self.core.reply(o.id, status, payload, now);
         if r == Err(Error::TooLarge) && !payload.is_empty() {
             r = self

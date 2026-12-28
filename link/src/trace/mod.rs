@@ -7,6 +7,8 @@
 
 mod record;
 mod recorder;
+mod ring;
 
 pub use record::{CallKey, CallRecord, Moment, RecordKind};
 pub use recorder::Recorder;
+pub use ring::{Entry, Ring};

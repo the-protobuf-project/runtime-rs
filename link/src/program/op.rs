@@ -51,6 +51,9 @@ pub(super) struct Op {
     pub(super) payload: Vec<u8>,
     pub(super) body: Body,
     pub(super) parked: bool,
+    /// For a reply: when its handler ran, to be given to the core once (feature `trace`).
+    #[cfg(feature = "trace")]
+    pub(super) handler: std::cell::Cell<Option<super::trace::HandlerTimes>>,
 }
 
 impl Op {
@@ -61,6 +64,8 @@ impl Op {
             payload,
             body,
             parked: false,
+            #[cfg(feature = "trace")]
+            handler: std::cell::Cell::new(None),
         }
     }
 

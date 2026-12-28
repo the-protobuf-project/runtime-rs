@@ -71,6 +71,14 @@ impl Hub {
             .wrapping_add(1_013_904_223);
         self.nonce.max(1)
     }
+
+    /// True when the link is traced and its mask asks for the group of calls, whose events
+    /// include the handler's two.
+    #[cfg(feature = "trace")]
+    pub(super) fn traces_calls(&self) -> bool {
+        let calls = crate::core::TraceMask::CALLS;
+        self.trace.as_ref().is_some_and(|h| h.mask & calls != 0)
+    }
 }
 
 impl Listener for Hub {

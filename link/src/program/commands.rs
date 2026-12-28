@@ -18,8 +18,6 @@ impl<T: Transport> Actor<T> {
             Cmd::Counters(tx) => drop(tx.send(self.core.counters())),
             Cmd::Dump(tx) => drop(tx.send(self.dump())),
             Cmd::Close(done) => drop(done.send(())),
-            #[cfg(feature = "trace")]
-            Cmd::Trace(edge) => self.trace_edge(edge),
         }
     }
 

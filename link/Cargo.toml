@@ -130,10 +130,18 @@ name = "trace_join"
 required-features = ["trace", "program", "memory"]
 
 [[test]]
+name = "trace_ring"
+required-features = ["trace", "program", "memory"]
+
+[[test]]
 name = "trace_program"
 required-features = ["trace", "program", "memory"]
 
 # The host of the starter over UDP (examples/starter_host.rs, see examples/README.md).
+[[example]]
+name = "trace_cost"
+required-features = ["program", "memory"]
+
 [[example]]
 name = "starter_host"
 required-features = ["program", "udp", "protobuf"]

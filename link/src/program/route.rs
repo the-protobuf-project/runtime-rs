@@ -118,11 +118,7 @@ impl<T: Transport> Actor<T> {
         };
         let (call_id, channel) = (p.call_id, p.channel);
         #[cfg(feature = "trace")]
-        let (ttx, ids, on) = (
-            tx.clone(),
-            (channel, p.id, call_id),
-            self.core.listener().trace.is_some(),
-        );
+        let (method, on) = (p.id, self.core.listener().traces_calls());
         let request = p.payload;
         match (p.route, p.items) {
             (Route::Stream(h), Some(items)) => {
@@ -137,7 +133,7 @@ impl<T: Transport> Actor<T> {
                 });
                 let fut = async move { h.handle(served).await };
                 #[cfg(feature = "trace")]
-                let fut = super::trace::traced(ttx, ids, on, fut);
+                let fut = super::trace::traced(on, method, fut);
                 reply_when_done(tx, channel, call_id, None, fut);
             }
             (Route::Unary(h), _) => {
@@ -147,7 +143,7 @@ impl<T: Transport> Actor<T> {
                 };
                 let fut = async move { h.handle(request).await };
                 #[cfg(feature = "trace")]
-                let fut = super::trace::traced(ttx, ids, on, fut);
+                let fut = super::trace::traced(on, method, fut);
                 reply_when_done(tx, channel, call_id, Some(call), fut);
             }
             (Route::Stream(_), None) => {}

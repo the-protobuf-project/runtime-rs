@@ -1,22 +1,26 @@
 //! The worker: folds the events of one link into operations of the observer.
 
 use std::collections::{HashMap, VecDeque};
-use std::sync::mpsc::Receiver;
-use std::time::{Instant, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 use link::core::{TraceCode, TraceEvent};
+use link::trace::Ring;
 use link::wire::kind;
 use telemetry::{KeyValue, Observer, Outcome, SpanKind};
 
 use crate::names;
 use crate::open::{Fold, Key};
 
+/// How long the worker sleeps when nothing waits, to begin with and at the most.
+const POLL: Duration = Duration::from_micros(200);
+const IDLE_MAX: Duration = Duration::from_millis(10);
+
 /// Runs until the sink is stopped, then finishes every open operation as closed.
 pub fn run(
     observer: &Observer,
     transport: &'static str,
     names: &HashMap<u16, String>,
-    rx: &Receiver<(TraceEvent, Instant)>,
+    ring: &Ring,
 ) {
     let mut f = Fold {
         observer,
@@ -26,8 +30,24 @@ pub fn run(
         open: HashMap::new(),
         sent: HashMap::new(),
     };
-    while let Ok((e, at)) = rx.recv() {
-        f.event(&e, at);
+    let mut batch = Vec::with_capacity(ring.capacity());
+    let mut idle = POLL;
+    loop {
+        // Read before taking: what was pushed before the close is in the take that follows it.
+        let closed = ring.is_closed();
+        ring.take(&mut batch);
+        if batch.is_empty() {
+            if closed {
+                break;
+            }
+            std::thread::sleep(idle);
+            idle = (idle * 2).min(IDLE_MAX);
+            continue;
+        }
+        idle = POLL;
+        for (e, at) in batch.drain(..) {
+            f.event(&e, at);
+        }
     }
     f.close_where(|_| true);
 }

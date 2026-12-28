@@ -11,10 +11,7 @@ use std::future::Future;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
-use tokio::sync::mpsc;
-
 use super::actor::Actor;
-use super::cmd::Cmd;
 use crate::core::TraceEvent;
 use crate::error::Status;
 use crate::transport::Transport;
@@ -55,54 +52,54 @@ pub(super) fn stamp(at: Instant) -> i64 {
     }
 }
 
-/// A handler's HANDLER_BEGIN or HANDLER_END, posted from its task to the owner of the core.
-pub(super) struct HandlerEdge {
-    pub(super) begin: bool,
-    pub(super) channel: usize,
-    pub(super) id: u32,
-    pub(super) call_id: u32,
-    pub(super) status: u8,
-    pub(super) at: Instant,
+/// When a handler ran and what it was: the time its task began and the time its future ended.
+#[derive(Clone, Copy)]
+pub(super) struct HandlerTimes {
+    pub(super) method: u32,
+    pub(super) begin: Instant,
+    pub(super) end: Instant,
 }
 
-/// Runs `fut`, the handler of a served call, and posts its two edges when `on`; the end carries
-/// the Link status of its result (0 for an `Ok`). A handler that is dropped because its call
-/// ended first gets no HANDLER_END: the DONE of the call says how it ended.
-pub(super) async fn traced<F>(
-    tx: mpsc::UnboundedSender<Cmd>,
-    ids: (usize, u32, u32),
-    on: bool,
-    fut: F,
-) -> Result<Vec<u8>, Status>
+/// What a handler's task gives back: its result and, when the link is traced, its two moments.
+pub(super) type Handled = (Result<Vec<u8>, Status>, Option<HandlerTimes>);
+
+/// Runs `fut`, the handler of a served call, and takes the time it begins and the time it ends
+/// when `on`. The moments travel with the reply, which the owner of the core sends anyway, so a
+/// handler costs the traced link no message of its own; the owner gives them to the core just before
+/// the reply, so HANDLER_BEGIN and HANDLER_END come with their handler's own stamps, before
+/// REPLY_QUEUED. A handler that is dropped because its call ended first has no reply and no edges:
+/// the DONE of the call says how it ended.
+pub(super) async fn traced<F>(on: bool, method: u32, fut: F) -> Handled
 where
     F: Future<Output = Result<Vec<u8>, Status>>,
 {
     if !on {
-        return fut.await;
+        return (fut.await, None);
     }
-    let edge = |begin, status| {
-        let (channel, id, call_id) = ids;
-        let at = Instant::now();
-        let _ = tx.send(Cmd::Trace(HandlerEdge {
-            begin,
-            channel,
-            id,
-            call_id,
-            status,
-            at,
-        }));
-    };
-    edge(true, 0);
+    let begin = Instant::now();
     let r = fut.await;
-    edge(false, r.as_ref().err().map_or(0, |s| s.0));
-    r
+    let times = HandlerTimes {
+        method,
+        begin,
+        end: Instant::now(),
+    };
+    (r, Some(times))
 }
 
 impl<T: Transport> Actor<T> {
-    /// Gives a handler's edge to the core, stamped with the time the handler's task took.
-    pub(super) fn trace_edge(&mut self, e: HandlerEdge) {
-        self.core.listener().at = Some(e.at);
-        self.core
-            .trace_handler(e.begin, e.channel, e.id, e.call_id, e.status);
+    /// Gives the two edges of a handler to the core, each with its own moment.
+    pub(super) fn trace_edges(
+        &mut self,
+        channel: usize,
+        call_id: u32,
+        status: u32,
+        t: HandlerTimes,
+    ) {
+        for (begin, at) in [(true, t.begin), (false, t.end)] {
+            self.core.listener().at = Some(at);
+            let s = if begin { 0 } else { status as u8 };
+            self.core
+                .trace_handler(begin, channel, t.method, call_id, s);
+        }
     }
 }
