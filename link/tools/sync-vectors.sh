@@ -24,6 +24,15 @@ noise="$here/testdata/noise"
 mkdir -p "$noise"
 cp "$1"/vectors/noise/cacophony-*.json "$1"/vectors/noise/SHA256SUMS "$1"/vectors/noise/README.md "$noise"/
 
+# mqtt.linkvec waits in vectors/pending of the link repository: no runner counts it among the 16 files. It goes to
+# testdata/pending, which the vector test of the 16 files does not read, with a checksum list of its own.
+pending="$here/testdata/pending"
+if [ -f "$1/vectors/pending/mqtt.linkvec" ]; then
+	mkdir -p "$pending"
+	cp "$1/vectors/pending/mqtt.linkvec" "$pending/"
+	(cd "$pending" && { shasum -a 256 mqtt.linkvec 2>/dev/null || sha256sum mqtt.linkvec; } >SHA256SUMS)
+fi
+
 cd "$dest"
 if command -v shasum >/dev/null 2>&1; then
 	shasum -a 256 *.linkvec >SHA256SUMS

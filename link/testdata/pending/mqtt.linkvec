@@ -1,0 +1,759 @@
+linkvec 1
+# mqtt.linkvec: function cases of the MQTT 5 binding (spec 4.7), with no link. Written by hand (no generator) on
+# 2026-12-28 from the rules of 4.7 only; the arithmetic of every unit size case is in its comments.
+# Functions (docs/vectors.md, "Function cases of the MQTT 5 binding"): mqtt_topic, mqtt_parse_topic, mqtt_unit_size,
+# mqtt_inflight. In a case a byte string is hex as everywhere (- is empty); the comment under ref shows it as text.
+# Four things that 4.7 left open were decided on 2026-12-28 (link#22) and have their cases: H for a P that is the
+# size of no PUBLISH packet (130 and 16387), a configured size C below 20 (INVALID_ARGUMENT, not DOWN), a Receive
+# Maximum of 0 (PROTOCOL_ERROR: DISCONNECT 0x82, no transport up) and the Topic Alias (the full topic name, props 4).
+
+# mqtt_topic: the topic name for a prefix, a device_id and a direction (4.7 Topics)
+
+case topic_from_device
+  ref 4.7 Topics: tpp/link + dev-001 + from-device
+  # prefix "tpp/link", device "dev-001", from-device -> "tpp/link/dev-001/from-device"
+  mqtt_topic prefix=7470702F6C696E6B device=6465762D303031 dir=from-device -> 7470702F6C696E6B2F6465762D3030312F66726F6D2D646576696365
+end
+
+case topic_to_device
+  ref 4.7 Topics: tpp/link + dev-001 + to-device
+  # prefix "tpp/link", device "dev-001", to-device -> "tpp/link/dev-001/to-device"
+  mqtt_topic prefix=7470702F6C696E6B device=6465762D303031 dir=to-device -> 7470702F6C696E6B2F6465762D3030312F746F2D646576696365
+end
+
+case topic_one_level_prefix
+  ref 4.7 Topics: prefix of one level (a), device d
+  # prefix "a", device "d", from-device -> "a/d/from-device"
+  mqtt_topic prefix=61 device=64 dir=from-device -> 612F642F66726F6D2D646576696365
+end
+
+case topic_deep_prefix
+  ref 4.7 Topics: prefix of three levels with . _ - in the names
+  # prefix "acme/site-2/line.3", device "ESP32_S3-ab12", to-device -> "acme/site-2/line.3/ESP32_S3-ab12/to-device"
+  mqtt_topic prefix=61636D652F736974652D322F6C696E652E33 device=45535033325F53332D61623132 dir=to-device -> 61636D652F736974652D322F6C696E652E332F45535033325F53332D616231322F746F2D646576696365
+end
+
+case topic_device_every_character_class
+  ref 4.7 Topics: device_id of A-Z, a-z, 0-9, dot, underscore, hyphen (Aa0._-)
+  # prefix "tpp/link", device "Aa0._-", from-device -> "tpp/link/Aa0._-/from-device"
+  mqtt_topic prefix=7470702F6C696E6B device=4161302E5F2D dir=from-device -> 7470702F6C696E6B2F4161302E5F2D2F66726F6D2D646576696365
+end
+
+case topic_device_case_is_kept
+  ref 4.7 Topics: case matters, the device_id is copied byte for byte (DevICE-01)
+  # prefix "tpp/link", device "DevICE-01", from-device -> "tpp/link/DevICE-01/from-device"
+  mqtt_topic prefix=7470702F6C696E6B device=4465764943452D3031 dir=from-device -> 7470702F6C696E6B2F4465764943452D30312F66726F6D2D646576696365
+end
+
+case topic_device_one_byte
+  ref 4.7 Topics: device_id of 1 byte (x)
+  # prefix "tpp/link", device "x", to-device -> "tpp/link/x/to-device"
+  mqtt_topic prefix=7470702F6C696E6B device=78 dir=to-device -> 7470702F6C696E6B2F782F746F2D646576696365
+end
+
+case topic_device_64_bytes
+  ref 4.7 Topics: device_id of 64 bytes (0123456789 six times, then 0123)
+  # prefix "tpp/link", device "0123456789012345678901234567...012345678901234567890123" (64 bytes), from-device ->
+  # "tpp/link/0123456789012345678...234567890123/from-device" (85 bytes)
+  mqtt_topic prefix=7470702F6C696E6B device=30313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334353637383930313233 dir=from-device -> 7470702F6C696E6B2F303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132332F66726F6D2D646576696365
+end
+
+case topic_prefix_128_bytes_maximum_name
+  ref 4.7 Topics: prefix of 128 bytes (a x 128) and device_id of 64 bytes: 205 bytes, the longest name
+  # prefix "aaaaaaaaaaaaaaaaaaaaaaaaaaaa...aaaaaaaaaaaaaaaaaaaaaaaa" (128 bytes), device
+  # "0123456789012345678901234567...012345678901234567890123" (64 bytes), from-device ->
+  # "aaaaaaaaaaaaaaaaaaaaaaaaaaaa...234567890123/from-device" (205 bytes)
+  mqtt_topic prefix=6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161 device=30313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334353637383930313233 dir=from-device -> 61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161612F303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132332F66726F6D2D646576696365
+end
+
+case topic_prefix_128_bytes_to_device
+  ref 4.7 Topics: the same to-device: 203 bytes
+  # prefix "aaaaaaaaaaaaaaaaaaaaaaaaaaaa...aaaaaaaaaaaaaaaaaaaaaaaa" (128 bytes), device
+  # "0123456789012345678901234567...012345678901234567890123" (64 bytes), to-device ->
+  # "aaaaaaaaaaaaaaaaaaaaaaaaaaaa...01234567890123/to-device" (203 bytes)
+  mqtt_topic prefix=6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161 device=30313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334353637383930313233 dir=to-device -> 61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161612F303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132332F746F2D646576696365
+end
+
+case topic_prefix_128_bytes_two_levels
+  ref 4.7 Topics: prefix of 128 bytes with the / counted (a x 63, /, b x 64), device d
+  # prefix "aaaaaaaaaaaaaaaaaaaaaaaaaaaa...bbbbbbbbbbbbbbbbbbbbbbbb" (128 bytes), device "d", from-device ->
+  # "aaaaaaaaaaaaaaaaaaaaaaaaaaaa...bbbbbbbbbb/d/from-device" (142 bytes)
+  mqtt_topic prefix=6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161612F62626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262 device=64 dir=from-device -> 6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161612F626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262622F642F66726F6D2D646576696365
+end
+
+case topic_device_empty
+  ref 4.7 Topics: an empty device_id is refused
+  # prefix "tpp/link", device "", from-device -> ERROR
+  mqtt_topic prefix=7470702F6C696E6B device=- dir=from-device -> ERROR
+end
+
+case topic_device_65_bytes
+  ref 4.7 Topics: a device_id of 65 bytes is refused (0123456789 six times, then 01234)
+  # prefix "tpp/link", device "0123456789012345678901234567...123456789012345678901234" (65 bytes), from-device ->
+  # ERROR
+  mqtt_topic prefix=7470702F6C696E6B device=3031323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334 dir=from-device -> ERROR
+end
+
+case topic_device_space
+  ref 4.7 Topics: a byte outside the set, a space (a b)
+  # prefix "tpp/link", device "a b", from-device -> ERROR
+  mqtt_topic prefix=7470702F6C696E6B device=612062 dir=from-device -> ERROR
+end
+
+case topic_device_dollar
+  ref 4.7 Topics: a byte outside the set, a dollar (dev$1)
+  # prefix "tpp/link", device "dev$1", to-device -> ERROR
+  mqtt_topic prefix=7470702F6C696E6B device=6465762431 dir=to-device -> ERROR
+end
+
+case topic_device_colon
+  ref 4.7 Topics: a byte outside the set, a colon (dev:1)
+  # prefix "tpp/link", device "dev:1", from-device -> ERROR
+  mqtt_topic prefix=7470702F6C696E6B device=6465763A31 dir=from-device -> ERROR
+end
+
+case topic_device_plus
+  ref 4.7 Topics: device_id + (a wildcard) is refused
+  # prefix "tpp/link", device "+", from-device -> ERROR
+  mqtt_topic prefix=7470702F6C696E6B device=2B dir=from-device -> ERROR
+end
+
+case topic_device_hash
+  ref 4.7 Topics: device_id hash (a wildcard) is refused
+  # prefix "tpp/link", device "#", to-device -> ERROR
+  mqtt_topic prefix=7470702F6C696E6B device=23 dir=to-device -> ERROR
+end
+
+case topic_device_slash_inside
+  ref 4.7 Topics: a / inside the device_id (a/b) is refused
+  # prefix "tpp/link", device "a/b", from-device -> ERROR
+  mqtt_topic prefix=7470702F6C696E6B device=612F62 dir=from-device -> ERROR
+end
+
+case topic_device_slash_trailing
+  ref 4.7 Topics: a trailing / in the device_id (a/) is refused
+  # prefix "tpp/link", device "a/", to-device -> ERROR
+  mqtt_topic prefix=7470702F6C696E6B device=612F dir=to-device -> ERROR
+end
+
+case topic_device_non_ascii_utf8
+  ref 4.7 Topics: a non-ASCII character, e acute as UTF-8 (C3 A9), is refused
+  # prefix "tpp/link", device "d\xC3\xA9", from-device -> ERROR
+  mqtt_topic prefix=7470702F6C696E6B device=64C3A9 dir=from-device -> ERROR
+end
+
+case topic_device_non_ascii_byte
+  ref 4.7 Topics: a non-ASCII byte alone (FF) is refused
+  # prefix "tpp/link", device "\xFF", to-device -> ERROR
+  mqtt_topic prefix=7470702F6C696E6B device=FF dir=to-device -> ERROR
+end
+
+case topic_prefix_empty
+  ref 4.7 Topics: an empty prefix (no level) is refused
+  # prefix "", device "d", from-device -> ERROR
+  mqtt_topic prefix=- device=64 dir=from-device -> ERROR
+end
+
+case topic_prefix_empty_level_middle
+  ref 4.7 Topics: an empty level in the prefix (a//b) is refused
+  # prefix "a//b", device "d", from-device -> ERROR
+  mqtt_topic prefix=612F2F62 device=64 dir=from-device -> ERROR
+end
+
+case topic_prefix_leading_slash
+  ref 4.7 Topics: a leading / in the prefix (/a) is refused
+  # prefix "/a", device "d", from-device -> ERROR
+  mqtt_topic prefix=2F61 device=64 dir=from-device -> ERROR
+end
+
+case topic_prefix_trailing_slash
+  ref 4.7 Topics: a trailing / in the prefix (tpp/link/) is refused
+  # prefix "tpp/link/", device "d", to-device -> ERROR
+  mqtt_topic prefix=7470702F6C696E6B2F device=64 dir=to-device -> ERROR
+end
+
+case topic_prefix_only_slash
+  ref 4.7 Topics: a prefix of one / (two empty levels) is refused
+  # prefix "/", device "d", from-device -> ERROR
+  mqtt_topic prefix=2F device=64 dir=from-device -> ERROR
+end
+
+case topic_prefix_129_bytes
+  ref 4.7 Topics: a prefix of 129 bytes (a x 64, /, b x 64) is refused
+  # prefix "aaaaaaaaaaaaaaaaaaaaaaaaaaaa...bbbbbbbbbbbbbbbbbbbbbbbb" (129 bytes), device "d", from-device -> ERROR
+  mqtt_topic prefix=616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161612F62626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262 device=64 dir=from-device -> ERROR
+end
+
+case topic_prefix_129_bytes_one_level
+  ref 4.7 Topics: a prefix of 129 bytes in one level (a x 129) is refused
+  # prefix "aaaaaaaaaaaaaaaaaaaaaaaaaaaa...aaaaaaaaaaaaaaaaaaaaaaaa" (129 bytes), device "d", to-device -> ERROR
+  mqtt_topic prefix=616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161 device=64 dir=to-device -> ERROR
+end
+
+case topic_prefix_dollar_start
+  ref 4.7 Topics: a prefix that starts with $ ($SYS) is refused
+  # prefix "$SYS", device "d", from-device -> ERROR
+  mqtt_topic prefix=24535953 device=64 dir=from-device -> ERROR
+end
+
+case topic_prefix_dollar_in_level
+  ref 4.7 Topics: a $ at the start of a later level (a/$b) is refused
+  # prefix "a/$b", device "d", from-device -> ERROR
+  mqtt_topic prefix=612F2462 device=64 dir=from-device -> ERROR
+end
+
+case topic_prefix_plus
+  ref 4.7 Topics: a + level in the prefix (a/+/b) is refused
+  # prefix "a/+/b", device "d", from-device -> ERROR
+  mqtt_topic prefix=612F2B2F62 device=64 dir=from-device -> ERROR
+end
+
+case topic_prefix_hash
+  ref 4.7 Topics: a hash level in the prefix (a/[hash]) is refused
+  # prefix "a/#", device "d", to-device -> ERROR
+  mqtt_topic prefix=612F23 device=64 dir=to-device -> ERROR
+end
+
+case topic_prefix_space
+  ref 4.7 Topics: a byte outside the set in the prefix, a space (a/b c) is refused
+  # prefix "a/b c", device "d", from-device -> ERROR
+  mqtt_topic prefix=612F622063 device=64 dir=from-device -> ERROR
+end
+
+case topic_prefix_non_ascii
+  ref 4.7 Topics: a non-ASCII prefix, e acute as UTF-8 (C3 A9) then /a, is refused
+  # prefix "\xC3\xA9/a", device "d", from-device -> ERROR
+  mqtt_topic prefix=C3A92F61 device=64 dir=from-device -> ERROR
+end
+
+# mqtt_parse_topic: the device_id of a received topic name for a prefix and a direction (4.7 Topics)
+
+case parse_from_device
+  ref 4.7 Topics: tpp/link/dev-001/from-device read as a from-device topic gives dev-001
+  # prefix "tpp/link", topic "tpp/link/dev-001/from-device", from-device -> "dev-001"
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B2F6465762D3030312F66726F6D2D646576696365 dir=from-device -> 6465762D303031
+end
+
+case parse_to_device
+  ref 4.7 Topics: tpp/link/dev-001/to-device read as a to-device topic gives dev-001
+  # prefix "tpp/link", topic "tpp/link/dev-001/to-device", to-device -> "dev-001"
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B2F6465762D3030312F746F2D646576696365 dir=to-device -> 6465762D303031
+end
+
+case parse_case_is_kept
+  ref 4.7 Topics: the device_id is returned byte for byte (DevICE-01)
+  # prefix "tpp/link", topic "tpp/link/DevICE-01/from-device", from-device -> "DevICE-01"
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B2F4465764943452D30312F66726F6D2D646576696365 dir=from-device -> 4465764943452D3031
+end
+
+case parse_every_character_class
+  ref 4.7 Topics: Aa0._- is a device_id
+  # prefix "tpp/link", topic "tpp/link/Aa0._-/to-device", to-device -> "Aa0._-"
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B2F4161302E5F2D2F746F2D646576696365 dir=to-device -> 4161302E5F2D
+end
+
+case parse_device_one_byte
+  ref 4.7 Topics: a device_id of 1 byte
+  # prefix "tpp/link", topic "tpp/link/x/from-device", from-device -> "x"
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B2F782F66726F6D2D646576696365 dir=from-device -> 78
+end
+
+case parse_device_64_bytes
+  ref 4.7 Topics: a device_id of 64 bytes
+  # prefix "tpp/link", topic "tpp/link/0123456789012345678...234567890123/from-device" (85 bytes), from-device ->
+  # "0123456789012345678901234567...012345678901234567890123" (64 bytes)
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B2F303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132332F66726F6D2D646576696365 dir=from-device -> 30313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334353637383930313233
+end
+
+case parse_device_named_like_a_level
+  ref 4.7 Topics: from-device is also a valid device_id: tpp/link/from-device/from-device
+  # prefix "tpp/link", topic "tpp/link/from-device/from-device", from-device -> "from-device"
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B2F66726F6D2D6465766963652F66726F6D2D646576696365 dir=from-device -> 66726F6D2D646576696365
+end
+
+case parse_deep_prefix
+  ref 4.7 Topics: a prefix of two levels (acme/site-2)
+  # prefix "acme/site-2", topic "acme/site-2/d1/to-device", to-device -> "d1"
+  mqtt_parse_topic prefix=61636D652F736974652D32 topic=61636D652F736974652D322F64312F746F2D646576696365 dir=to-device -> 6431
+end
+
+case parse_longest_name_205
+  ref 4.7 Topics: prefix of 128 bytes, device_id of 64 bytes, from-device: 205 bytes
+  # prefix "aaaaaaaaaaaaaaaaaaaaaaaaaaaa...aaaaaaaaaaaaaaaaaaaaaaaa" (128 bytes), topic
+  # "aaaaaaaaaaaaaaaaaaaaaaaaaaaa...234567890123/from-device" (205 bytes), from-device ->
+  # "0123456789012345678901234567...012345678901234567890123" (64 bytes)
+  mqtt_parse_topic prefix=6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161 topic=61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161612F303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132332F66726F6D2D646576696365 dir=from-device -> 30313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334353637383930313233
+end
+
+case parse_other_direction_to_for_from
+  ref 4.7 Topics: a to-device topic where from-device is asked
+  # prefix "tpp/link", topic "tpp/link/dev-001/to-device", from-device -> ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B2F6465762D3030312F746F2D646576696365 dir=from-device -> ERROR
+end
+
+case parse_other_direction_from_for_to
+  ref 4.7 Topics: a from-device topic where to-device is asked
+  # prefix "tpp/link", topic "tpp/link/dev-001/from-device", to-device -> ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B2F6465762D3030312F66726F6D2D646576696365 dir=to-device -> ERROR
+end
+
+case parse_direction_case
+  ref 4.7 Topics: From-Device is not from-device (byte for byte)
+  # prefix "tpp/link", topic "tpp/link/dev-001/From-Device", from-device -> ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B2F6465762D3030312F46726F6D2D446576696365 dir=from-device -> ERROR
+end
+
+case parse_extra_level_before_direction
+  ref 4.7 Topics: an extra level after the device_id (dev-001/x)
+  # prefix "tpp/link", topic "tpp/link/dev-001/x/from-device", from-device -> ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B2F6465762D3030312F782F66726F6D2D646576696365 dir=from-device -> ERROR
+end
+
+case parse_extra_level_after_direction
+  ref 4.7 Topics: an extra level after from-device
+  # prefix "tpp/link", topic "tpp/link/dev-001/from-device/x", from-device -> ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B2F6465762D3030312F66726F6D2D6465766963652F78 dir=from-device -> ERROR
+end
+
+case parse_extra_level_before_device
+  ref 4.7 Topics: an extra level between the prefix and the device_id: the device_id would hold a /
+  # prefix "tpp/link", topic "tpp/link/extra/dev-001/from-device", from-device -> ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B2F65787472612F6465762D3030312F66726F6D2D646576696365 dir=from-device -> ERROR
+end
+
+case parse_other_prefix
+  ref 4.7 Topics: a different prefix (tpp/other)
+  # prefix "tpp/link", topic "tpp/other/dev-001/from-device", from-device -> ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6F746865722F6465762D3030312F66726F6D2D646576696365 dir=from-device -> ERROR
+end
+
+case parse_prefix_case
+  ref 4.7 Topics: the prefix is compared byte for byte (TPP/link)
+  # prefix "tpp/link", topic "TPP/link/dev-001/from-device", from-device -> ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=5450502F6C696E6B2F6465762D3030312F66726F6D2D646576696365 dir=from-device -> ERROR
+end
+
+case parse_prefix_continues_in_the_level
+  ref 4.7 Topics: tpp/linkx is not the prefix tpp/link
+  # prefix "tpp/link", topic "tpp/linkx/dev-001/from-device", from-device -> ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B782F6465762D3030312F66726F6D2D646576696365 dir=from-device -> ERROR
+end
+
+case parse_prefix_without_separator
+  ref 4.7 Topics: no / between the prefix and the device_id (tpp/linkdev-001)
+  # prefix "tpp/link", topic "tpp/linkdev-001/from-device", from-device -> ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B6465762D3030312F66726F6D2D646576696365 dir=from-device -> ERROR
+end
+
+case parse_prefix_shorter
+  ref 4.7 Topics: the topic has only the first level of the prefix (tpp/dev-001)
+  # prefix "tpp/link", topic "tpp/dev-001/from-device", from-device -> ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6465762D3030312F66726F6D2D646576696365 dir=from-device -> ERROR
+end
+
+case parse_no_device
+  ref 4.7 Topics: no device_id (tpp/link/from-device)
+  # prefix "tpp/link", topic "tpp/link/from-device", from-device -> ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B2F66726F6D2D646576696365 dir=from-device -> ERROR
+end
+
+case parse_empty_device
+  ref 4.7 Topics: an empty device_id (tpp/link//from-device)
+  # prefix "tpp/link", topic "tpp/link//from-device", from-device -> ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B2F2F66726F6D2D646576696365 dir=from-device -> ERROR
+end
+
+case parse_device_65_bytes
+  ref 4.7 Topics: a device_id of 65 bytes
+  # prefix "tpp/link", topic "tpp/link/0123456789012345678...345678901234/from-device" (86 bytes), from-device ->
+  # ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B2F30313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334353637383930313233342F66726F6D2D646576696365 dir=from-device -> ERROR
+end
+
+case parse_device_plus
+  ref 4.7 Topics: device_id + is not valid (a received name has no wildcard)
+  # prefix "tpp/link", topic "tpp/link/+/from-device", from-device -> ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B2F2B2F66726F6D2D646576696365 dir=from-device -> ERROR
+end
+
+case parse_device_space
+  ref 4.7 Topics: a byte outside the set, a space
+  # prefix "tpp/link", topic "tpp/link/a b/from-device", from-device -> ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B2F6120622F66726F6D2D646576696365 dir=from-device -> ERROR
+end
+
+case parse_device_non_ascii
+  ref 4.7 Topics: a non-ASCII device_id (d, then C3 A9)
+  # prefix "tpp/link", topic "tpp/link/d\xC3\xA9/from-device", from-device -> ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B2F64C3A92F66726F6D2D646576696365 dir=from-device -> ERROR
+end
+
+case parse_leading_slash
+  ref 4.7 Topics: a leading / in front of the prefix
+  # prefix "tpp/link", topic "/tpp/link/dev-001/from-device", from-device -> ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=2F7470702F6C696E6B2F6465762D3030312F66726F6D2D646576696365 dir=from-device -> ERROR
+end
+
+case parse_trailing_slash
+  ref 4.7 Topics: a trailing / after from-device
+  # prefix "tpp/link", topic "tpp/link/dev-001/from-device/", from-device -> ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B2F6465762D3030312F66726F6D2D6465766963652F dir=from-device -> ERROR
+end
+
+case parse_prefix_only
+  ref 4.7 Topics: the prefix alone
+  # prefix "tpp/link", topic "tpp/link", from-device -> ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B dir=from-device -> ERROR
+end
+
+case parse_prefix_and_slash_only
+  ref 4.7 Topics: the prefix and a /
+  # prefix "tpp/link", topic "tpp/link/", from-device -> ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=7470702F6C696E6B2F dir=from-device -> ERROR
+end
+
+case parse_empty_topic
+  ref 4.7 Topics: an empty topic name
+  # prefix "tpp/link", topic "", from-device -> ERROR
+  mqtt_parse_topic prefix=7470702F6C696E6B topic=- dir=from-device -> ERROR
+end
+
+# mqtt_unit_size: U = min(65535, C, P - H), DOWN when U is below 20, INVALID_ARGUMENT when C is below 20 (4.7 Unit size)
+
+case unit_no_max_packet_c_244
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P absent: U = min(65535, C) = 244; H is not used
+  mqtt_unit_size c=244 p=- topic=33 props=1 -> 244
+end
+
+case unit_no_max_packet_c_20
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P absent: U = min(65535, 20) = 20, the least that reports transport up
+  mqtt_unit_size c=20 p=- topic=33 props=1 -> 20
+end
+
+case unit_no_max_packet_c_65535
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P absent: U = min(65535, 65535) = 65535
+  mqtt_unit_size c=65535 p=- topic=33 props=1 -> 65535
+end
+
+case unit_no_max_packet_c_65536
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # C above 65535: U = min(65535, 65536) = 65535
+  mqtt_unit_size c=65536 p=- topic=33 props=1 -> 65535
+end
+
+case unit_no_max_packet_c_70000
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # C above 65535: U = min(65535, 70000) = 65535
+  mqtt_unit_size c=70000 p=- topic=33 props=1 -> 65535
+end
+
+case unit_c_19_is_invalid_argument
+  ref 4.7 Unit size: C below 20 is a configuration error: the binding refuses to start with INVALID_ARGUMENT
+  # C = 19, P absent: not "U = 19, below 20, not up"; nothing is connected
+  mqtt_unit_size c=19 p=- topic=33 props=1 -> INVALID_ARGUMENT
+end
+
+case unit_c_0_is_invalid_argument
+  ref 4.7 Unit size: C below 20 is a configuration error: the binding refuses to start with INVALID_ARGUMENT
+  # C = 0, P = 1000: INVALID_ARGUMENT whatever P is
+  mqtt_unit_size c=0 p=1000 topic=33 props=1 -> INVALID_ARGUMENT
+end
+
+case unit_c_19_before_p_is_read
+  ref 4.7 Unit size: the error of the configuration comes before anything the broker says
+  # C = 19, P = 10: P alone would give DOWN (U below 20); the configuration error is reported first: INVALID_ARGUMENT
+  mqtt_unit_size c=19 p=10 topic=33 props=1 -> INVALID_ARGUMENT
+end
+
+case unit_c_20_p_59_is_down_not_an_error
+  ref 4.7 Unit size: C of 20 is valid; U below 20 because of P is DOWN (no transport up), not INVALID_ARGUMENT
+  # C = 20, P = 59, topic 33, props 1: a payload of 20 gives 1 + 1 + 58 = 60 bytes, above 59; U = 19, below 20
+  mqtt_unit_size c=20 p=59 topic=33 props=1 -> DOWN
+end
+
+case unit_p_129_rl_1_last_size
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P = 129, topic 33 (tpp/link, 12-byte device_id, from-device), no properties
+  # a unit of 89: remaining length 2 + 33 + 2 + 1 + 89 = 127, one byte, so H = 1 + RL + 2 + topic + 2 + props = 1 +
+  # 1 + 2 + 33 + 2 + 1 = 40
+  # U = min(65535, 65535, 129 - 40) = 89 (the Limits table of 4.7: up to 89 bytes with 40 bytes of overhead)
+  mqtt_unit_size c=65535 p=129 topic=33 props=1 -> 89
+end
+
+case unit_p_128
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P = 128: remaining length 2 + 33 + 2 + 1 + 88 = 126, one byte, H = 40
+  # U = 128 - 40 = 88
+  mqtt_unit_size c=65535 p=128 topic=33 props=1 -> 88
+end
+
+case unit_p_127
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P = 127: remaining length 125, one byte, H = 40
+  # U = 127 - 40 = 87
+  mqtt_unit_size c=65535 p=127 topic=33 props=1 -> 87
+end
+
+case unit_p_130_is_the_size_of_no_packet
+  ref 4.7 H, exactly: no payload gives a packet of 130 bytes; U is the one of P - 1
+  # P = 130, topic 33, props 1: a payload of 89 gives a packet of 1 + 1 + 127 = 129 bytes (remaining length 127, R = 1),
+  # a payload of 90 gives 1 + 2 + 128 = 131 (remaining length 128, R = 2); no payload gives 130
+  # U = the largest payload whose packet is not above 130 = 89, the U of P = 129; P - H does not give it: with the R
+  # of the packet of 89 (R = 1, H = 40) it is 130 - 40 = 90, and 90 gives a packet of 131 bytes
+  mqtt_unit_size c=65535 p=130 topic=33 props=1 -> 89
+end
+
+case unit_p_130_topic_31
+  ref 4.7 H, exactly: P = 130 is the size of no packet for any topic name
+  # topic 31 (to-device), props 1: a payload of 91 gives 1 + 1 + 127 = 129 bytes, 92 gives 1 + 2 + 128 = 131
+  # U = 91 (the same as P = 129)
+  mqtt_unit_size c=65535 p=130 topic=31 props=1 -> 91
+end
+
+case unit_p_131_rl_2_first_size
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P = 131: a unit of 90 has remaining length 2 + 33 + 2 + 1 + 90 = 128, two bytes, so H = 1 + 2 + 2 + 33 + 2 + 1 =
+  # 41
+  # U = 131 - 41 = 90 (the Limits table: 8 bytes of overhead with a remaining length of 128 or more)
+  mqtt_unit_size c=65535 p=131 topic=33 props=1 -> 90
+end
+
+case unit_p_132
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P = 132: remaining length 129, two bytes, H = 41
+  # U = 132 - 41 = 91
+  mqtt_unit_size c=65535 p=132 topic=33 props=1 -> 91
+end
+
+case unit_p_16383
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P = 16383: remaining length 2 + 33 + 2 + 1 + 16342 = 16380, two bytes, H = 41
+  # U = 16383 - 41 = 16342
+  mqtt_unit_size c=65535 p=16383 topic=33 props=1 -> 16342
+end
+
+case unit_p_16384
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P = 16384: remaining length 16381, two bytes, H = 41
+  # U = 16384 - 41 = 16343
+  mqtt_unit_size c=65535 p=16384 topic=33 props=1 -> 16343
+end
+
+case unit_p_16385
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P = 16385: remaining length 16382, two bytes, H = 41
+  # U = 16385 - 41 = 16344
+  mqtt_unit_size c=65535 p=16385 topic=33 props=1 -> 16344
+end
+
+case unit_p_16386_rl_2_last_size
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P = 16386: a unit of 16345 has remaining length 2 + 33 + 2 + 1 + 16345 = 16383, two bytes, H = 41
+  # U = 16386 - 41 = 16345
+  mqtt_unit_size c=65535 p=16386 topic=33 props=1 -> 16345
+end
+
+case unit_p_16387_is_the_size_of_no_packet
+  ref 4.7 H, exactly: no payload gives a packet of 16387 bytes; U is the one of P - 1
+  # P = 16387, topic 33, props 1: a payload of 16345 gives 1 + 2 + 16383 = 16386 bytes (R = 2), a payload of 16346 gives
+  # 1 + 3 + 16384 = 16388 (R = 3); no payload gives 16387
+  # U = 16345 (the same as P = 16386)
+  mqtt_unit_size c=65535 p=16387 topic=33 props=1 -> 16345
+end
+
+case unit_p_16388_rl_3_first_size
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P = 16388: a unit of 16346 has remaining length 16384, three bytes, so H = 1 + 3 + 2 + 33 + 2 + 1 = 42
+  # U = 16388 - 42 = 16346
+  mqtt_unit_size c=65535 p=16388 topic=33 props=1 -> 16346
+end
+
+case unit_p_16389
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P = 16389: remaining length 16385, three bytes, H = 42
+  # U = 16389 - 42 = 16347
+  mqtt_unit_size c=65535 p=16389 topic=33 props=1 -> 16347
+end
+
+case unit_p_60_least_that_is_up
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P = 60: remaining length 2 + 33 + 2 + 1 + 20 = 58, one byte, H = 40
+  # U = 60 - 40 = 20: transport up is reported
+  mqtt_unit_size c=65535 p=60 topic=33 props=1 -> 20
+end
+
+case unit_p_59_below_20
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P = 59: H = 40, U = 59 - 40 = 19, below 20: the binding does not report transport up
+  mqtt_unit_size c=65535 p=59 topic=33 props=1 -> DOWN
+end
+
+case unit_p_40_nothing_left
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P = 40: H = 40, U = 40 - 40 = 0, below 20: no transport up
+  mqtt_unit_size c=65535 p=40 topic=33 props=1 -> DOWN
+end
+
+case unit_p_10_below_the_header
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P = 10: smaller than H = 40 (U = 10 - 40, below 0), below 20: no transport up
+  mqtt_unit_size c=65535 p=10 topic=33 props=1 -> DOWN
+end
+
+case unit_c_binds
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # C = 100, P = 1000: P - H = 1000 - 41 = 959 (remaining length 2 + 33 + 2 + 1 + 100 = 138, two bytes)
+  # U = min(65535, 100, 959) = 100
+  mqtt_unit_size c=100 p=1000 topic=33 props=1 -> 100
+end
+
+case unit_p_binds_below_c
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # C = 1000, P = 1000: a unit of 959 has remaining length 997, two bytes, H = 41
+  # U = min(65535, 1000, 1000 - 41) = 959
+  mqtt_unit_size c=1000 p=1000 topic=33 props=1 -> 959
+end
+
+case unit_c_equals_p_minus_h
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # C = 959, P = 1000: P - H = 959
+  # U = min(65535, 959, 959) = 959
+  mqtt_unit_size c=959 p=1000 topic=33 props=1 -> 959
+end
+
+case unit_p_70000_c_65535
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P = 70000: remaining length of a unit of 65535 is 65573, three bytes, H = 42; P - H = 69958
+  # U = min(65535, 65535, 69958) = 65535
+  mqtt_unit_size c=65535 p=70000 topic=33 props=1 -> 65535
+end
+
+case unit_p_70000_c_70000
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # C = 70000, P = 70000: P - H = 69958
+  # U = min(65535, 70000, 69958) = 65535
+  mqtt_unit_size c=70000 p=70000 topic=33 props=1 -> 65535
+end
+
+case unit_p_65577_exact_65535
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P = 65577: a unit of 65535 has remaining length 65573, three bytes, H = 42; P - H = 65535
+  # U = 65535
+  mqtt_unit_size c=65535 p=65577 topic=33 props=1 -> 65535
+end
+
+case unit_p_65576_one_below
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P = 65576: remaining length 65572, three bytes, H = 42
+  # U = 65576 - 42 = 65534
+  mqtt_unit_size c=65535 p=65576 topic=33 props=1 -> 65534
+end
+
+case unit_topic_31_to_device
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # topic 31 (tpp/link, 12-byte device_id, to-device), P = 129: remaining length 2 + 31 + 2 + 1 + 91 = 127, one byte
+  # H = 1 + 1 + 2 + 31 + 2 + 1 = 38, U = 129 - 38 = 91
+  mqtt_unit_size c=65535 p=129 topic=31 props=1 -> 91
+end
+
+case unit_topic_205_longest_name
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # topic 205 (the longest name), P = 300: remaining length 2 + 205 + 2 + 1 + 87 = 297, two bytes
+  # H = 1 + 2 + 2 + 205 + 2 + 1 = 213, U = 300 - 213 = 87
+  mqtt_unit_size c=65535 p=300 topic=205 props=1 -> 87
+end
+
+case unit_topic_205_p_233
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # topic 205, P = 233: remaining length 2 + 205 + 2 + 1 + 20 = 230, two bytes, H = 213
+  # U = 233 - 213 = 20
+  mqtt_unit_size c=65535 p=233 topic=205 props=1 -> 20
+end
+
+case unit_topic_205_p_232_below_20
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # topic 205, P = 232: H = 213, U = 232 - 213 = 19, below 20: no transport up
+  mqtt_unit_size c=65535 p=232 topic=205 props=1 -> DOWN
+end
+
+case unit_alias_properties_4_rl_1
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # topic 33, the properties field 4 bytes (a Topic Alias: length byte, id byte, 2 bytes of value), P = 129
+  # remaining length 2 + 33 + 2 + 4 + 86 = 127, one byte, H = 1 + 1 + 2 + 33 + 2 + 4 = 43
+  # U = 129 - 43 = 86
+  mqtt_unit_size c=65535 p=129 topic=33 props=4 -> 86
+end
+
+case unit_alias_properties_4_rl_2
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # topic 33, properties 4, P = 131: remaining length 2 + 33 + 2 + 4 + 87 = 128, two bytes
+  # H = 1 + 2 + 2 + 33 + 2 + 4 = 44, U = 131 - 44 = 87
+  mqtt_unit_size c=65535 p=131 topic=33 props=4 -> 87
+end
+
+case unit_alias_properties_4_no_max_packet
+  ref 4.7 Unit size: U = min(65535, C, P - H)
+  # P absent, properties 4: U = min(65535, 244) = 244
+  mqtt_unit_size c=244 p=- topic=33 props=4 -> 244
+end
+
+case unit_alias_full_topic_p_1000
+  ref 4.7 Unit size: with a Topic Alias U is computed with the full topic name; U does not change in a connection
+  # topic 33, properties 4 (the alias), P = 1000: the first PUBLISH carries the name and the alias: remaining length
+  # 2 + 33 + 2 + 4 + 956 = 997, two bytes, H = 1 + 2 + 2 + 33 + 2 + 4 = 44, U = 1000 - 44 = 956
+  # a later PUBLISH (empty topic name, same alias) could carry 33 more payload bytes, but U stays 956
+  mqtt_unit_size c=65535 p=1000 topic=33 props=4 -> 956
+end
+
+case unit_alias_p_130_is_the_size_of_no_packet
+  ref 4.7 H, exactly, and Topic Alias: P = 130 with properties 4 and the full topic name
+  # topic 33, properties 4: a payload of 86 gives 1 + 1 + 127 = 129 bytes, a payload of 87 gives 1 + 2 + 128 = 131
+  # U = 86 (the same as P = 129)
+  mqtt_unit_size c=65535 p=130 topic=33 props=4 -> 86
+end
+
+# mqtt_inflight: N = min(64, Receive Maximum), 65535 when absent; 0 is PROTOCOL_ERROR (4.7 One unit per PUBLISH)
+
+case inflight_receive_maximum_absent
+  ref 4.7 One unit per PUBLISH: no Receive Maximum in the CONNACK counts as 65535: N = min(64, 65535) = 64
+  mqtt_inflight rm=- -> 64
+end
+
+case inflight_receive_maximum_0_is_a_protocol_error
+  ref 4.7 Transport up: MQTT 5 3.2.2.3.3 (from memory) makes a Receive Maximum of 0 a protocol error of the server
+  # the binding sends DISCONNECT with reason code 0x82, closes the connection, sends no SUBSCRIBE, no transport up
+  mqtt_inflight rm=0 -> PROTOCOL_ERROR
+end
+
+case inflight_receive_maximum_1
+  ref 4.7 One unit per PUBLISH: N = min(64, 1) = 1
+  mqtt_inflight rm=1 -> 1
+end
+
+case inflight_receive_maximum_2
+  ref 4.7 One unit per PUBLISH: N = min(64, 2) = 2
+  mqtt_inflight rm=2 -> 2
+end
+
+case inflight_receive_maximum_63
+  ref 4.7 One unit per PUBLISH: N = min(64, 63) = 63
+  mqtt_inflight rm=63 -> 63
+end
+
+case inflight_receive_maximum_64
+  ref 4.7 One unit per PUBLISH: N = min(64, 64) = 64
+  mqtt_inflight rm=64 -> 64
+end
+
+case inflight_receive_maximum_65
+  ref 4.7 One unit per PUBLISH: N = min(64, 65) = 64
+  mqtt_inflight rm=65 -> 64
+end
+
+case inflight_receive_maximum_65535
+  ref 4.7 One unit per PUBLISH: N = min(64, 65535) = 64
+  mqtt_inflight rm=65535 -> 64
+end
