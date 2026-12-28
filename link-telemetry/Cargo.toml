@@ -1,0 +1,31 @@
+[package]
+name = "tpp-link-telemetry"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Feeds the call trace events of a Link to the runtime's telemetry crate: one span for each call and each publish, at each end"
+repository = "https://github.com/the-protobuf-project/runtime-rs"
+keywords = ["link", "embedded", "telemetry", "tracing"]
+categories = ["development-tools::debugging"]
+# Not published until the link crate is, and not before the independent review that spec section 10
+# asks for has looked at the security of the link crate.
+publish = false
+
+# Consumed by tools/docgen to build the README's "Go source" column.
+[package.metadata.docgen]
+go-source = "runtime-go/link"
+use-for = "Report the calls of a Link as spans and metrics through the telemetry crate"
+
+[lib]
+name = "link_telemetry"
+
+[dependencies]
+# The trace feature and the program layer give TraceSink; the core of tpp-link gets nothing from here.
+link = { package = "tpp-link", path = "../link", version = "0.1.0", features = ["trace", "program"] }
+telemetry = { package = "tpp-telemetry", path = "../telemetry", version = "0.1.0" }
+
+[dev-dependencies]
+link = { package = "tpp-link", path = "../link", features = ["trace", "program", "memory"] }
+telemetry = { package = "tpp-telemetry", path = "../telemetry", features = ["testing"] }
+tokio.workspace = true
