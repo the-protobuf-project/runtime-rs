@@ -40,6 +40,9 @@ protobuf = ["program", "dep:prost"]
 # A provider of the crypto interface (spec section 10.1) on ring, curve25519-dalek and zeroize.
 # The core names no crypto crate; this module is the only code that does.
 provider = ["std", "dep:ring", "dep:curve25519-dalek", "dep:subtle", "dep:zeroize"]
+# Call tracing, level 1 (docs/tracing.md): one hook, `Listener::on_trace`, a stream of typed events, no
+# change on the wire. Off by default: with it off no site of the core is code. Adds no dependency.
+trace = []
 # A hook that sets the send counter of a keyed side, for the vector step `send_counter`.
 # Never enabled in a product: a product must not be able to choose a counter.
 test-hooks = []
@@ -106,6 +109,11 @@ required-features = ["provider", "program", "memory"]
 [[test]]
 name = "noise_vector"
 required-features = ["provider"]
+
+# The trace event type (feature `trace`).
+[[test]]
+name = "trace_codes"
+required-features = ["trace"]
 
 # The host of the starter over UDP (examples/starter_host.rs, see examples/README.md).
 [[example]]

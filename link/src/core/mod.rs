@@ -10,6 +10,8 @@
 //! entry points run the timers that are due first, then their work, then the
 //! callbacks, before they return.
 
+#[macro_use]
+mod tr;
 mod acks;
 mod admit;
 mod besend;
@@ -54,6 +56,8 @@ mod status;
 mod stream;
 mod streamrx;
 mod times;
+#[cfg(feature = "trace")]
+pub mod trace;
 mod tx;
 mod txmsg;
 mod types;
@@ -70,3 +74,5 @@ pub use security::{
     Security, SecurityCounter, SecurityError, TAG_SIZE,
 };
 pub use types::{LostCause, PeerInfo, Side, State};
+#[cfg(feature = "trace")]
+pub use trace::{TRACE_VERSION, TraceCode, TraceEvent, TraceMask};

@@ -3,6 +3,8 @@
 use alloc::vec::Vec;
 
 use super::events::{Completion, Event, Item, Message, Request};
+#[cfg(feature = "trace")]
+use super::trace::TraceEvent;
 use crate::error::Error;
 
 /// A call a handler wants run on the core. The core runs it as soon as the handler
@@ -105,4 +107,26 @@ pub trait Listener {
     /// The nonce of the next handshake restart (spec section 8.1). The core takes
     /// care that it is not 0 and not the previous one.
     fn nonce(&mut self) -> u32;
+
+    /// A trace event (feature `trace`, tracing-events.md). It runs inside the entry point that
+    /// caused the event, with no lock of the crate held, and must not block: copy the event and
+    /// return. It cannot call the core, which is borrowed by the entry point. A panic in it
+    /// unwinds out of the entry point, as a panic in any other callback does.
+    #[cfg(feature = "trace")]
+    fn on_trace(&mut self, _e: &TraceEvent) {}
+
+    /// The groups of events wanted, as bits of [`TraceMask`](super::TraceMask); 0, the default,
+    /// means none, and then no event is built. It is read at each site.
+    #[cfg(feature = "trace")]
+    fn trace_mask(&self) -> u8 {
+        0
+    }
+
+    /// True when a layer above the core runs the handler of a REQUEST elsewhere and reports
+    /// HANDLER_BEGIN and HANDLER_END itself with [`Core::trace_handler`](super::Core::trace_handler);
+    /// the core then does not bracket `on_request`. The default, false, makes the core bracket it.
+    #[cfg(feature = "trace")]
+    fn trace_requests_above(&self) -> bool {
+        false
+    }
 }

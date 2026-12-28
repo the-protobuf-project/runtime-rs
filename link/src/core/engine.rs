@@ -50,6 +50,9 @@ pub struct Core<L: Listener> {
     pub(super) frame: Vec<u8>,
     /// The protection of a required side; none for an off side (spec section 10.2).
     pub(super) sec: Option<Box<SecState>>,
+    /// The numbering of the trace events and the key of a session that is ending.
+    #[cfg(feature = "trace")]
+    pub(super) tr: super::tr::TrState,
 }
 
 impl<L: Listener> Core<L> {
@@ -78,6 +81,8 @@ impl<L: Listener> Core<L> {
             body: Vec::new(),
             frame: Vec::new(),
             sec: None,
+            #[cfg(feature = "trace")]
+            tr: super::tr::TrState::default(),
         };
         c.grow_scratch();
         Ok(c)
