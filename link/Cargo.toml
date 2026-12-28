@@ -126,6 +126,10 @@ name = "trace_alloc"
 required-features = ["trace"]
 
 [[test]]
+name = "trace_join"
+required-features = ["trace", "program", "memory"]
+
+[[test]]
 name = "trace_program"
 required-features = ["trace", "program", "memory"]
 
