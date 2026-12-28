@@ -23,6 +23,19 @@ pub(super) fn handler_ack(r: &Result<(), Error>) -> u8 {
 }
 
 impl<L: Listener> Core<L> {
+    /// ACKED, for a final ACK that the sender takes as the answer to the message in flight on `ch`:
+    /// the same test as `on_final_ack`, made here so that the code of that function stays as it was.
+    pub(super) fn trace_acked(&mut self, ch: usize, seq: u8, status: u8) {
+        let a = &self.ch.ack[ch];
+        let m = a.m.filter(|_| {
+            a.seq == seq && a.phase != super::sender::Phase::BusyWait && a.sent_end >= 0
+        });
+        if let Some(m) = m {
+            let t = Tr::of_msg(&self.msgs[m]).seq(seq).status(status);
+            self.emit(TraceCode::Acked, t);
+        }
+    }
+
     /// SESSION_OPEN, with the number of agreed ids.
     pub(super) fn trace_open(&mut self, agreed: usize) {
         self.emit(TraceCode::SessionOpen, Tr::default().aux(agreed as u32));

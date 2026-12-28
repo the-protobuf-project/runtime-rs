@@ -46,3 +46,4 @@ pub mod rig;
 pub mod sec;
 #[cfg(feature = "provider")]
 pub mod units;
+pub mod wirescript;
