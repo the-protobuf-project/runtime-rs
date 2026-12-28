@@ -28,16 +28,20 @@ impl Ended {
     }
 
     fn of(e: &ConnectionError) -> Self {
-        let code = match e {
-            ConnectionError::MqttState(StateError::ServerDisconnect { reason_code, .. }) => {
-                Some(*reason_code as u8)
-            }
-            _ => None,
-        };
         Self {
-            code,
+            code: disconnect_code(e),
             cause: Some(e.to_string()),
         }
+    }
+}
+
+/// The reason code of the DISCONNECT of the broker that ended a connection, if that is what it was.
+pub(super) fn disconnect_code(e: &ConnectionError) -> Option<u8> {
+    match e {
+        ConnectionError::MqttState(StateError::ServerDisconnect { reason_code, .. }) => {
+            Some(*reason_code as u8)
+        }
+        _ => None,
     }
 }
 

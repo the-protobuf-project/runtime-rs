@@ -126,10 +126,16 @@ impl Hub {
                 Ok(d) => d,
                 Err(r) => {
                     self.o.stats.refused.fetch_add(1, Relaxed);
+                    let taken = r.code == Some(TAKEN_OVER);
                     self.emit(Event::Refused {
                         code: r.code,
                         cause: r.cause,
                     });
+                    if taken {
+                        // Two holders of one client identifier would take the connection from each other for ever.
+                        self.emit(Event::TakenOver);
+                        break;
+                    }
                     wait = (wait * 2).min(self.o.reconnect_max);
                     continue;
                 }

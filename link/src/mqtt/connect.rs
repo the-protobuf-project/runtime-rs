@@ -13,6 +13,7 @@ use super::codes::{self, NO_WILDCARD, PACKET_TOO_LARGE, PROTOCOL_ERROR};
 use super::conn::Conn;
 use super::hub::Hub;
 use super::options::broker_address;
+use super::pump::disconnect_code;
 use super::size::{MAX_TOPIC_HEADER, inflight_limit, unit_size};
 
 /// A connection that is up, with its event loop and the PUBLISH packets that came before the link was told.
@@ -130,14 +131,14 @@ pub(super) async fn dial(hub: &Hub, id: u64) -> Result<Dialed, Refusal> {
                 Ok(Event::Incoming(Packet::SubAck(s))) => return Ok(s),
                 Ok(Event::Incoming(Packet::Publish(p))) => early.push(p),
                 Ok(_) => {}
-                Err(e) => return Err(e.to_string()),
+                Err(e) => return Err(e),
             }
         }
     })
     .await;
     let reasons = match suback {
         Ok(Ok(s)) => s.return_codes,
-        Ok(Err(e)) => return Err(refusal(None, format!("SUBSCRIBE: {e}"))),
+        Ok(Err(e)) => return Err(refusal(disconnect_code(&e), format!("SUBSCRIBE: {e}"))),
         Err(_) => return Err(refusal(None, "SUBSCRIBE timed out")),
     };
     let granted =
