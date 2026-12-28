@@ -92,7 +92,7 @@ mv gen/host/link.lock link.lock
 
 **4. Use it.** This is the app in Rust:
 
-```rust
+```rust,ignore
 let opts = Options { local: Some("127.0.0.1:4001".into()), ..Options::default() };
 let udp = Udp::connect("127.0.0.1:4000", &opts).await?;
 let link = connect(udp, link_table::config(Default::default()))?;
