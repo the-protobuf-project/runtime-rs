@@ -1,5 +1,10 @@
 //! The options of [`connect_with`](super::connect_with) and [`using_with`](super::using_with).
 
+#[cfg(feature = "trace")]
+use std::sync::Arc;
+
+#[cfg(feature = "trace")]
+use super::trace::{TraceHook, TraceSink};
 use crate::core::Security;
 
 /// What a program may add when it starts a link. Today that is the protection of the link
@@ -15,6 +20,8 @@ use crate::core::Security;
 #[derive(Debug, Default)]
 pub struct Options {
     pub(super) security: Option<Security>,
+    #[cfg(feature = "trace")]
+    pub(super) trace: Option<TraceHook>,
 }
 
 impl Options {
@@ -27,6 +34,16 @@ impl Options {
     #[must_use]
     pub fn security(mut self, security: Security) -> Self {
         self.security = Some(security);
+        self
+    }
+
+    /// Gives the events of the link to `sink` (feature `trace`): the groups in `mask`, bits of
+    /// [`TraceMask`](crate::core::TraceMask); the default groups are
+    /// [`TraceMask::DEFAULT`](crate::core::TraceMask::DEFAULT). Tracing changes no byte on the wire.
+    #[cfg(feature = "trace")]
+    #[must_use]
+    pub fn trace(mut self, sink: Arc<dyn TraceSink>, mask: u8) -> Self {
+        self.trace = Some(TraceHook { sink, mask });
         self
     }
 }

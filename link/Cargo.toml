@@ -120,6 +120,11 @@ required-features = ["trace"]
 name = "trace"
 required-features = ["trace"]
 
+# The program layer with a trace sink: both ends of a call, the recorder.
+[[test]]
+name = "trace_program"
+required-features = ["trace", "program", "memory"]
+
 # The host of the starter over UDP (examples/starter_host.rs, see examples/README.md).
 [[example]]
 name = "starter_host"

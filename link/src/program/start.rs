@@ -82,6 +82,10 @@ fn start<T: Transport + 'static>(
         served_items: HashMap::new(),
         window,
         nonce: seed,
+        #[cfg(feature = "trace")]
+        trace: options.trace,
+        #[cfg(feature = "trace")]
+        at: None,
     };
     let mut core = Core::new(cfg, transport.facts(), hub).map_err(LinkError::Config)?;
     if let Some(s) = options.security {

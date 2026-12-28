@@ -7,6 +7,8 @@ use tokio::sync::{broadcast, mpsc};
 
 use super::Delivery;
 use super::registry::{Registry, Route, lock};
+#[cfg(feature = "trace")]
+use super::trace::{TraceHook, stamp};
 use crate::core::{Command, Completion, Event, Item, Later, Listener, Message, Request};
 use crate::error::{Error, Status};
 
@@ -22,6 +24,8 @@ pub(super) struct Ready {
 pub(super) struct Pending {
     pub(super) call_id: u32,
     pub(super) channel: usize,
+    #[cfg(feature = "trace")]
+    pub(super) id: u32,
     pub(super) deadline_ms: u32,
     pub(super) route: Route,
     pub(super) payload: Vec<u8>,
@@ -45,6 +49,12 @@ pub(super) struct Hub {
     pub(super) served_items: HashMap<u32, mpsc::Sender<Vec<u8>>>,
     pub(super) window: usize,
     pub(super) nonce: u32,
+    /// Where the trace events go.
+    #[cfg(feature = "trace")]
+    pub(super) trace: Option<TraceHook>,
+    /// The time a handler's task took for the edge being given to the core.
+    #[cfg(feature = "trace")]
+    pub(super) at: Option<std::time::Instant>,
 }
 
 impl Hub {
@@ -86,6 +96,8 @@ impl Listener for Hub {
         self.pending.push(Pending {
             call_id: r.call_id,
             channel: r.channel,
+            #[cfg(feature = "trace")]
+            id: r.id,
             deadline_ms: r.deadline_ms,
             route,
             payload: r.payload.to_vec(),
@@ -127,5 +139,27 @@ impl Listener for Hub {
 
     fn nonce(&mut self) -> u32 {
         self.nonce_value()
+    }
+
+    #[cfg(feature = "trace")]
+    fn on_trace(&mut self, e: &crate::core::TraceEvent) {
+        if let Some(h) = &self.trace {
+            let at = self.at.take().unwrap_or_else(std::time::Instant::now);
+            let e = crate::core::TraceEvent {
+                at_ns: stamp(at),
+                ..*e
+            };
+            h.sink.on_trace(&e, at);
+        }
+    }
+
+    #[cfg(feature = "trace")]
+    fn trace_mask(&self) -> u8 {
+        self.trace.as_ref().map_or(0, |h| h.mask)
+    }
+
+    #[cfg(feature = "trace")]
+    fn trace_requests_above(&self) -> bool {
+        true
     }
 }

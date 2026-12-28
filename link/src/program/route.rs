@@ -117,6 +117,12 @@ impl<T: Transport> Actor<T> {
             return;
         };
         let (call_id, channel) = (p.call_id, p.channel);
+        #[cfg(feature = "trace")]
+        let (ttx, ids, on) = (
+            tx.clone(),
+            (channel, p.id, call_id),
+            self.core.listener().trace.is_some(),
+        );
         let request = p.payload;
         match (p.route, p.items) {
             (Route::Stream(h), Some(items)) => {
@@ -129,22 +135,20 @@ impl<T: Transport> Actor<T> {
                     items: tokio::sync::Mutex::new(items),
                     phase: phase_rx,
                 });
-                reply_when_done(
-                    tx,
-                    channel,
-                    call_id,
-                    None,
-                    async move { h.handle(served).await },
-                );
+                let fut = async move { h.handle(served).await };
+                #[cfg(feature = "trace")]
+                let fut = super::trace::traced(ttx, ids, on, fut);
+                reply_when_done(tx, channel, call_id, None, fut);
             }
             (Route::Unary(h), _) => {
                 let call = Call {
                     phase: phase_rx,
                     deadline: std::time::Duration::from_millis(u64::from(p.deadline_ms)),
                 };
-                reply_when_done(tx, channel, call_id, Some(call), async move {
-                    h.handle(request).await
-                });
+                let fut = async move { h.handle(request).await };
+                #[cfg(feature = "trace")]
+                let fut = super::trace::traced(ttx, ids, on, fut);
+                reply_when_done(tx, channel, call_id, Some(call), fut);
             }
             (Route::Stream(_), None) => {}
         }

@@ -25,4 +25,7 @@ pub(super) enum Cmd {
     /// What the task holds, for the report of a stall.
     Dump(oneshot::Sender<String>),
     Close(oneshot::Sender<()>),
+    /// HANDLER_BEGIN or HANDLER_END of a served call, from the task of its handler.
+    #[cfg(feature = "trace")]
+    Trace(super::trace::HandlerEdge),
 }

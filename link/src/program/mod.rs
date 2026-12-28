@@ -36,6 +36,8 @@ mod served;
 mod session;
 mod start;
 mod stream;
+#[cfg(feature = "trace")]
+mod trace;
 pub mod typed;
 
 use core::fmt;
@@ -49,6 +51,8 @@ pub use served::{Served, StreamHandler, stream_fn};
 pub use session::Session;
 pub use start::{connect, connect_with, using, using_with};
 pub use stream::Stream;
+#[cfg(feature = "trace")]
+pub use trace::TraceSink;
 
 use crate::core::{ConfigError, SecurityError};
 use crate::error::{Error, Status};
