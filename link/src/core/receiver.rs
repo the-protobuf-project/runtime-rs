@@ -8,6 +8,8 @@ use super::events::Message;
 use super::listener::Listener;
 use super::slots::RxSlot;
 use super::status::*;
+#[cfg(feature = "trace")]
+use super::trfields::Tr;
 use crate::wire::{Data, Header, kind};
 
 /// A message whose answer is being decided.
@@ -18,6 +20,8 @@ pub(super) struct Arrived {
     pub ack_req: bool,
     pub has_hdr: bool,
     pub hdr: Header,
+    #[cfg(feature = "trace")]
+    pub seq: u8,
 }
 
 impl Arrived {
@@ -28,6 +32,8 @@ impl Arrived {
             ack_req: d.ack_req,
             has_hdr: a.has_hdr,
             hdr: a.hdr,
+            #[cfg(feature = "trace")]
+            seq: d.seq,
         }
     }
 
@@ -38,6 +44,8 @@ impl Arrived {
             ack_req: s.ack_req,
             has_hdr: s.has_hdr,
             hdr: s.hdr,
+            #[cfg(feature = "trace")]
+            seq: s.seq,
         }
     }
 
@@ -48,6 +56,8 @@ impl Arrived {
             ack_req: d.ack_req,
             has_hdr: false,
             hdr: Header::default(),
+            #[cfg(feature = "trace")]
+            seq: d.seq,
         }
     }
 }
@@ -116,6 +126,11 @@ impl<L: Listener> Core<L> {
         if a.channel == 0 {
             self.complete_control(a.kind, payload)
         } else if a.kind == kind::PUBLISH {
+            #[cfg(feature = "trace")]
+            {
+                self.tr.cur = Tr::incoming(a.channel, a.kind, &a.hdr, a.ack_req).seq(a.seq);
+            }
+            trace!(self, In, self.tr.cur.size(payload.len()));
             let m = Message {
                 channel: usize::from(a.channel),
                 id: u32::from(a.hdr.id),
@@ -125,6 +140,10 @@ impl<L: Listener> Core<L> {
             let r = self.run_message(&m);
             self.handler_status(r)
         } else if a.has_hdr {
+            #[cfg(feature = "trace")]
+            {
+                self.tr.cur = Tr::incoming(a.channel, a.kind, &a.hdr, a.ack_req).seq(a.seq);
+            }
             self.call_deliver(a.channel, a.kind, &a.hdr, payload, now)
         } else {
             ACK_UNSUPPORTED

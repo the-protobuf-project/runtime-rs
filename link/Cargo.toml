@@ -115,6 +115,11 @@ required-features = ["provider"]
 name = "trace_codes"
 required-features = ["trace"]
 
+# The order and the fields of the trace events, the mask, the numbering, no allocation (docs/tracing-tests.md).
+[[test]]
+name = "trace"
+required-features = ["trace"]
+
 # The host of the starter over UDP (examples/starter_host.rs, see examples/README.md).
 [[example]]
 name = "starter_host"

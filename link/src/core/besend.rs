@@ -3,6 +3,8 @@
 use super::Core;
 use super::cut::cut;
 use super::listener::Listener;
+#[cfg(feature = "trace")]
+use super::trfields::Tr;
 use super::txmsg::TxMsg;
 use crate::wire::{self, Data};
 
@@ -71,7 +73,15 @@ impl<L: Listener> Core<L> {
             &mut self.body,
         );
         self.msgs[m].be_offset = end;
+        if offset == 0 {
+            trace!(
+                self,
+                FirstOut,
+                Tr::of_msg(&self.msgs[m]).seq(seq).size(self.pkt.len())
+            );
+        }
         if end >= self.msgs[m].payload.len() {
+            trace!(self, Done, Tr::of_msg(&self.msgs[m]).seq(seq));
             let b = &mut self.ch.be[ch];
             b.head = self.msgs[m].next;
             if b.head.is_none() {

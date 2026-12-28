@@ -125,6 +125,8 @@ impl<L: Listener> Core<L> {
         } else {
             self.be_accept(ch, id);
         }
+        #[cfg(feature = "trace")]
+        self.trace_start(id);
     }
 
     /// The largest packet size kept for a message that is in use.

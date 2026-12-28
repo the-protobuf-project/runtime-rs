@@ -21,6 +21,15 @@ pub struct Rec {
     pub reply: Option<(u32, Vec<u8>)>,
     /// The message handler publishes this on channel 1 with id 32, acknowledged.
     pub echo: bool,
+    /// The trace events the hook was given (feature `trace`).
+    #[cfg(feature = "trace")]
+    pub trace: Vec<link::core::TraceEvent>,
+    /// The groups of trace events wanted; 0 asks for none.
+    #[cfg(feature = "trace")]
+    pub mask: u8,
+    /// The hook panics on the event with this number (0: never).
+    #[cfg(feature = "trace")]
+    pub panic_on: u8,
 }
 
 impl Listener for Rec {
@@ -62,6 +71,19 @@ impl Listener for Rec {
     fn nonce(&mut self) -> u32 {
         self.nonce += 1;
         self.nonce
+    }
+
+    #[cfg(feature = "trace")]
+    fn on_trace(&mut self, e: &link::core::TraceEvent) {
+        self.trace.push(*e);
+        if self.panic_on != 0 && e.code.number() == self.panic_on {
+            panic!("the hook fails on purpose");
+        }
+    }
+
+    #[cfg(feature = "trace")]
+    fn trace_mask(&self) -> u8 {
+        self.mask
     }
 }
 

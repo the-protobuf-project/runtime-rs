@@ -36,6 +36,7 @@ mod hello;
 mod later;
 mod limits;
 mod listener;
+mod nonce;
 mod owners;
 mod publish;
 mod query;
@@ -58,6 +59,12 @@ mod streamrx;
 mod times;
 #[cfg(feature = "trace")]
 pub mod trace;
+#[cfg(feature = "trace")]
+mod trcall;
+#[cfg(feature = "trace")]
+mod trfields;
+#[cfg(feature = "trace")]
+mod trpkt;
 mod tx;
 mod txmsg;
 mod types;
@@ -73,6 +80,6 @@ pub use security::{
     Crypto, CryptoError, KEY_SIZE, Key, KeyLookup, KeyPair, NONCE_SIZE, SECURITY_COUNTER_NAMES,
     Security, SecurityCounter, SecurityError, TAG_SIZE,
 };
-pub use types::{LostCause, PeerInfo, Side, State};
 #[cfg(feature = "trace")]
 pub use trace::{TRACE_VERSION, TraceCode, TraceEvent, TraceMask};
+pub use types::{LostCause, PeerInfo, Side, State};

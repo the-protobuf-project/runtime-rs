@@ -36,6 +36,8 @@ impl<L: Listener> Core<L> {
             self.pkt.extend_from_slice(&crc.to_le_bytes());
         }
         self.ctr.bump(super::counter::Counter::PacketsOut);
+        #[cfg(feature = "trace")]
+        self.trace_pkt_out();
         if !self.bind.framed {
             out[..self.pkt.len()].copy_from_slice(&self.pkt);
             return self.pkt.len();

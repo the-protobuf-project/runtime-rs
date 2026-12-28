@@ -5,6 +5,8 @@ use super::counter::Counter;
 use super::listener::Listener;
 use super::sender::{MAX_SENDS, Phase};
 use super::status::ACK_BUSY;
+#[cfg(feature = "trace")]
+use super::trfields::Tr;
 use crate::wire::Ack;
 
 impl<L: Listener> Core<L> {
@@ -28,7 +30,12 @@ impl<L: Listener> Core<L> {
             self.ctr.bump(Counter::UnsolicitedAck);
             return;
         };
-        if status == ACK_BUSY && a.sends < MAX_SENDS && self.resend_on_busy(m) {
+        trace!(
+            self,
+            Acked,
+            Tr::of_msg(&self.msgs[m]).seq(seq).status(status)
+        );
+        if status == ACK_BUSY && self.ch.ack[ch].sends < MAX_SENDS && self.resend_on_busy(m) {
             self.wait_for_resend(ch, now);
         } else {
             self.finish_flight(ch, i32::from(status));

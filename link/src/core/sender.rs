@@ -131,6 +131,7 @@ impl<L: Listener> Core<L> {
             &mut self.body,
         );
         let total = self.msgs[m].payload.len();
+        trace!(self, @trace_taken(ch, m));
         if self.ch.ack[ch].repeating {
             self.ctr.bump(Counter::Retransmits);
         }
@@ -176,6 +177,7 @@ impl<L: Listener> Core<L> {
         a.repeating = true;
         a.phase = Phase::Sending;
         a.outst.clear();
+        trace!(self, @trace_retx(ch));
     }
 
     /// Sends the message again as a new one (section 6.6).
@@ -188,6 +190,7 @@ impl<L: Listener> Core<L> {
             a.restart(seq, first);
             a.sends += 1;
             a.next_seq = a.next_seq.wrapping_add(1);
+            trace!(self, @trace_retx(ch));
         }
     }
 }

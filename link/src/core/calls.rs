@@ -41,6 +41,9 @@ pub(super) struct Issued {
     pub deadline_at: u64,
     pub timer_at: u64,
     pub stream: Stream,
+    /// The retransmissions of the REQUEST once it ended, for the trace.
+    #[cfg(feature = "trace")]
+    pub retx: u32,
 }
 
 impl Issued {
@@ -54,6 +57,8 @@ impl Issued {
             deadline_at: NEVER,
             timer_at: NEVER,
             stream: Stream::default(),
+            #[cfg(feature = "trace")]
+            retx: 0,
         }
     }
 
@@ -67,6 +72,10 @@ impl Issued {
         self.cancel = None;
         self.timer_at = NEVER;
         self.stream = Stream::default();
+        #[cfg(feature = "trace")]
+        {
+            self.retx = 0;
+        }
     }
 }
 

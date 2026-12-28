@@ -8,6 +8,8 @@ use super::listener::Listener;
 use super::status::*;
 use super::stream::Stream;
 use super::times::{NEVER, plus};
+#[cfg(feature = "trace")]
+use super::trfields::Tr;
 use super::txmsg::Owner;
 use crate::error::Error;
 use crate::wire::{Header, kind};
@@ -63,6 +65,7 @@ impl<L: Listener> Core<L> {
         e.state = ServedState::Handling;
         e.channel = ch;
         e.timer_at = plus(now, u64::from(h.deadline_ms));
+        trace!(self, In, self.tr.cur.size(payload.len()));
         let r = Request {
             channel: ch,
             id: u32::from(h.id),
@@ -84,6 +87,8 @@ impl<L: Listener> Core<L> {
     pub(super) fn on_cancel(&mut self, call_id: u32) -> u8 {
         if let Some(i) = self.handling(call_id) {
             self.stop_served_stream(i);
+            #[cfg(feature = "trace")]
+            self.trace_done_served(i, crate::error::Status::CANCELLED.0, 0);
             self.calls.served[i].free();
             self.rep.event(EventCode::CallCancelled, call_id as i32, 0);
         }
@@ -129,6 +134,13 @@ impl<L: Listener> Core<L> {
         e.state = ServedState::Replying;
         e.stream.grant_wait = false;
         e.timer_at = NEVER;
+        trace!(
+            self,
+            ReplyQueued,
+            Tr::call(true, channel, kind::REPLY, 0, call_id)
+                .status(status as u8)
+                .size(payload.len())
+        );
         self.accept(m);
         Ok(())
     }
@@ -142,6 +154,8 @@ impl<L: Listener> Core<L> {
         let id = self.calls.served[i].call_id;
         self.ctr.bump(Counter::CallsExpired);
         self.stop_served_stream(i);
+        #[cfg(feature = "trace")]
+        self.trace_done_served(i, crate::error::Status::DEADLINE_EXCEEDED.0, 0);
         self.calls.served[i].free();
         self.rep.event(EventCode::CallExpired, id as i32, 0);
     }

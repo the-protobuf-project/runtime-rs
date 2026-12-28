@@ -89,6 +89,10 @@ impl<L: Listener> Core<L> {
                     .filter(|&i| self.calls.issued[i].request == Some(m))
                     && !lost
                 {
+                    #[cfg(feature = "trace")]
+                    {
+                        self.calls.issued[i].retx = self.msgs[m].retx;
+                    }
                     self.calls.issued[i].request = None;
                     self.request_ended(i, outcome);
                 }
@@ -99,6 +103,15 @@ impl<L: Listener> Core<L> {
                     .filter(|&i| self.calls.served[i].reply == Some(m))
                     && !lost
                 {
+                    #[cfg(feature = "trace")]
+                    {
+                        let s = if outcome == i32::from(ACK_OK) {
+                            self.msgs[m].hdr.status
+                        } else {
+                            completion_status(outcome).0
+                        };
+                        self.trace_done_served(i, s, self.msgs[m].retx);
+                    }
                     self.calls.served[i].free();
                 }
             }
@@ -111,8 +124,14 @@ impl<L: Listener> Core<L> {
                     self.calls.issued[i].free();
                 }
             }
-            Owner::Item | Owner::End | Owner::RGrant => self.caller_stream_ended(m, outcome),
+            Owner::Item | Owner::End | Owner::RGrant => {
+                #[cfg(feature = "trace")]
+                self.trace_message_done(m, outcome);
+                self.caller_stream_ended(m, outcome)
+            }
             Owner::RItem | Owner::Grant => {
+                #[cfg(feature = "trace")]
+                self.trace_message_done(m, outcome);
                 if let Some(i) = self
                     .served_of(m)
                     .filter(|&i| self.calls.served[i].stream.out == Some(m))

@@ -41,6 +41,7 @@ impl<L: Listener> Core<L> {
         let Some((side, i)) = self.stream_of(k, call_id) else {
             return ACK_OK;
         };
+        trace!(self, In, self.tr.cur.size(payload.len()));
         match k {
             kind::ITEM | kind::RITEM => {
                 let item = Item {

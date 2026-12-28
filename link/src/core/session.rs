@@ -69,25 +69,7 @@ impl Session {
     }
 }
 
-/// Picks a nonce that is not 0, nor the previous own one, nor the peer's (8.1).
-pub(super) fn distinct_nonce(candidate: u32, previous: u32, peer: u32) -> u32 {
-    let taken = |v: u32| v == 0 || v == previous || v == peer;
-    let mut v = candidate;
-    if taken(v) {
-        v = previous.wrapping_add(1);
-    }
-    while taken(v) {
-        v = v.wrapping_add(1);
-    }
-    v
-}
-
 impl<L: Listener> Core<L> {
-    pub(super) fn fresh_nonce(&mut self) -> u32 {
-        let candidate = self.rep.l.nonce();
-        distinct_nonce(candidate, self.s.my_nonce, self.s.peer_nonce)
-    }
-
     /// Starts the handshake from CLOSED.
     pub(super) fn up(&mut self, nonce: u32) {
         if self.s.state != State::Closed {
@@ -152,6 +134,7 @@ impl<L: Listener> Core<L> {
             self.setup_at = NEVER;
             self.ctr.bump(Counter::SessionsOpened);
             self.rep.event(EventCode::Open, agreed as i32, 0);
+            trace!(self, @trace_open(agreed));
         }
     }
 
@@ -171,6 +154,7 @@ impl<L: Listener> Core<L> {
     /// Leaves the session for state `next`; no cause reports nothing.
     pub(super) fn end_session(&mut self, next: State, cause: Option<LostCause>) {
         let existed = self.s.is_open_session();
+        trace!(self, @trace_key(existed)); // the completions carry the key of the session that ends
         let fresh = if next == State::Hello {
             self.fresh_nonce()
         } else {
@@ -193,7 +177,9 @@ impl<L: Listener> Core<L> {
             self.rep.release();
             if let Some(c) = cause {
                 self.rep.event(EventCode::Lost, i32::from(c as u8), 0);
+                trace!(self, @trace_lost(c));
             }
         }
+        trace!(self, @trace_unkey());
     }
 }

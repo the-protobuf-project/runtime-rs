@@ -116,6 +116,10 @@ impl<L: Listener> Core<L> {
             }
             Owner::Secure => self.secure_finished(outcome),
             Owner::Ping | Owner::Publish => {
+                #[cfg(feature = "trace")]
+                if owner == Owner::Publish {
+                    self.trace_message_done(id, outcome);
+                }
                 let c = Completion {
                     call_id: 0,
                     channel: usize::from(channel),

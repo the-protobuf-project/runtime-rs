@@ -64,6 +64,9 @@ pub(super) struct TxMsg {
     pub be_seq: u8,
     pub be_offset: usize,
     pub be_packet: usize,
+    /// The retransmissions of the message, for the trace.
+    #[cfg(feature = "trace")]
+    pub retx: u32,
 }
 
 impl TxMsg {

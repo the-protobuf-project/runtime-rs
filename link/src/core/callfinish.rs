@@ -9,7 +9,6 @@ use super::times::NEVER;
 use super::txmsg::Owner;
 use crate::error::Status;
 use crate::wire::{Header, kind};
-
 impl<L: Listener> Core<L> {
     /// The delivery of a REPLY at the caller.
     pub(super) fn on_reply(&mut self, h: &Header, payload: &[u8]) -> u8 {
@@ -21,6 +20,7 @@ impl<L: Listener> Core<L> {
         } else {
             Status(h.status)
         };
+        trace!(self, In, self.tr.cur.status(status.0).size(payload.len()));
         self.hold_can();
         let in_flight = self.stop_streams(i);
         let e = &mut self.calls.issued[i];
@@ -33,6 +33,8 @@ impl<L: Listener> Core<L> {
                 status,
                 payload,
             };
+            #[cfg(feature = "trace")]
+            self.trace_done_issued(i, status.0);
             self.rep.result(c);
         } else {
             self.finish_call(i, status, payload);
@@ -43,6 +45,8 @@ impl<L: Listener> Core<L> {
 
     /// Frees the entry, reports the completion and CAN_SEND.
     pub(super) fn finish_call(&mut self, i: usize, status: Status, payload: &[u8]) {
+        #[cfg(feature = "trace")]
+        self.trace_done_issued(i, status.0);
         let e = &mut self.calls.issued[i];
         let c = Completion {
             call_id: e.call_id,
@@ -76,6 +80,8 @@ impl<L: Listener> Core<L> {
             status,
             payload: &[],
         };
+        #[cfg(feature = "trace")]
+        self.trace_done_issued(i, status.0);
         self.hold_can();
         if was_waiting {
             self.enqueue_cancel(i);

@@ -1,5 +1,7 @@
 //! The end of the call tables, and the delivery of a call message.
 
+#[cfg(feature = "trace")]
+use super::calls::ServedState;
 use super::engine::Core;
 use super::events::Completion;
 use super::listener::Listener;
@@ -19,7 +21,18 @@ impl<L: Listener> Core<L> {
                     status: Status::UNAVAILABLE,
                     payload: &[],
                 };
+                #[cfg(feature = "trace")]
+                self.trace_done_issued(i, Status::UNAVAILABLE.0);
                 self.rep.result(c);
+            }
+        }
+        #[cfg(feature = "trace")]
+        for i in 0..self.calls.served.len() {
+            if matches!(
+                self.calls.served[i].state,
+                ServedState::Handling | ServedState::Replying
+            ) {
+                self.trace_done_served(i, Status::UNAVAILABLE.0, 0);
             }
         }
         self.calls.issued.iter_mut().for_each(|e| e.free());

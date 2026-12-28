@@ -22,7 +22,11 @@ impl<L: Listener> Core<L> {
     fn on_frame(&mut self, r: Result<&[u8], DropReason>) {
         match r {
             Ok(content) => self.unit(content),
-            Err(d) => self.ctr.bump(Counter::from_drop(d)),
+            Err(d) => {
+                self.ctr.bump(Counter::from_drop(d));
+                #[cfg(feature = "trace")]
+                self.trace_drop(d, 0);
+            }
         }
     }
 
@@ -31,14 +35,22 @@ impl<L: Listener> Core<L> {
         if !b.is_empty() {
             self.ctr.bump(Counter::PacketsIn);
         }
+        #[cfg(feature = "trace")]
+        {
+            self.tr.unit = b.len();
+        }
         if let Some(d) = check_control(b, self.sec.is_some()) {
             self.ctr.bump(Counter::from_drop(d));
+            #[cfg(feature = "trace")]
+            self.trace_drop(d, b.len());
             return;
         }
         let mut pkt = b;
         if self.bind.crc {
             if b.len() <= TRAILER_SIZE {
                 self.ctr.bump(Counter::Crc);
+                #[cfg(feature = "trace")]
+                self.trace_drop(DropReason::Crc, b.len());
                 return;
             }
             let (prefix, compare) = if PacketType::of(b[0]) == PacketType::Hello {
@@ -53,20 +65,34 @@ impl<L: Listener> Core<L> {
             pkt = p;
             if compare && !ok {
                 self.ctr.bump(Counter::Crc);
+                #[cfg(feature = "trace")]
+                self.trace_drop(DropReason::Crc, b.len());
                 return;
             }
         }
         if pkt.len() > self.lim.max_packet {
             self.ctr.bump(Counter::Oversize);
+            #[cfg(feature = "trace")]
+            self.trace_drop(DropReason::Oversize, b.len());
             return;
         }
         if PacketType::of(pkt[0]) == PacketType::Sealed {
+            #[cfg(feature = "trace")]
+            self.trace_pkt_in(pkt, b.len());
             self.sealed_in(pkt);
             return;
         }
         match wire::parse(pkt) {
-            Ok(p) => self.by_state(&p),
-            Err(d) => self.ctr.bump(Counter::from_drop(d)),
+            Ok(p) => {
+                #[cfg(feature = "trace")]
+                self.trace_pkt_in(pkt, b.len());
+                self.by_state(&p);
+            }
+            Err(d) => {
+                self.ctr.bump(Counter::from_drop(d));
+                #[cfg(feature = "trace")]
+                self.trace_drop(d, b.len());
+            }
         }
     }
 
@@ -75,12 +101,16 @@ impl<L: Listener> Core<L> {
         let now = self.rx_now;
         if self.s.state == State::Closed {
             self.ctr.bump(Counter::NotEstablished);
+            #[cfg(feature = "trace")]
+            self.trace_drop(DropReason::NotEstablished, self.tr.unit);
             return;
         }
         match p {
             Packet::Hello(h) => self.on_hello(h, now),
             _ if self.s.state == State::Hello => {
                 self.ctr.bump(Counter::NotEstablished);
+                #[cfg(feature = "trace")]
+                self.trace_drop(DropReason::NotEstablished, self.tr.unit);
                 self.hello.send_stray(now);
             }
             _ if self.plain_drop(p) => {}

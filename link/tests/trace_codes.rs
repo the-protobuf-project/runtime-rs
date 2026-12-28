@@ -28,7 +28,11 @@ fn the_codes_have_the_numbers_and_names_of_the_design() {
         assert_eq!((c.number(), c.name()), (n, name));
     }
     assert_eq!(TraceCode::from_number(0), Some(TraceCode::None));
-    assert_eq!(TraceCode::from_number(15), None, "a consumer ignores what it does not know");
+    assert_eq!(
+        TraceCode::from_number(15),
+        None,
+        "a consumer ignores what it does not know"
+    );
     assert_eq!(TraceCode::default(), TraceCode::None);
     assert_eq!(TRACE_VERSION, 1);
 }
@@ -36,7 +40,12 @@ fn the_codes_have_the_numbers_and_names_of_the_design() {
 #[test]
 fn the_mask_bits_are_those_of_kotlin() {
     assert_eq!(
-        [TraceMask::SESSION, TraceMask::CALLS, TraceMask::ITEMS, TraceMask::PACKETS],
+        [
+            TraceMask::SESSION,
+            TraceMask::CALLS,
+            TraceMask::ITEMS,
+            TraceMask::PACKETS
+        ],
         [1, 2, 4, 8]
     );
     assert_eq!(TraceMask::DEFAULT, 3);
@@ -45,7 +54,11 @@ fn the_mask_bits_are_those_of_kotlin() {
 
 #[test]
 fn an_event_belongs_to_the_group_of_its_code_and_kind() {
-    let ev = |code, kind| TraceEvent { code, kind, ..TraceEvent::default() };
+    let ev = |code, kind| TraceEvent {
+        code,
+        kind,
+        ..TraceEvent::default()
+    };
     assert_eq!(ev(TraceCode::SessionOpen, 0).group(), TraceMask::SESSION);
     assert_eq!(ev(TraceCode::SessionLost, 0).group(), TraceMask::SESSION);
     for kind in 0..=3 {
@@ -63,5 +76,9 @@ fn an_event_belongs_to_the_group_of_its_code_and_kind() {
 fn an_event_is_a_small_copy_value() {
     fn plain<T: Copy + Send + Sync + 'static>() {}
     plain::<TraceEvent>();
-    assert!(std::mem::size_of::<TraceEvent>() <= 64, "{}", std::mem::size_of::<TraceEvent>());
+    assert!(
+        std::mem::size_of::<TraceEvent>() <= 64,
+        "{}",
+        std::mem::size_of::<TraceEvent>()
+    );
 }
