@@ -53,6 +53,8 @@ pub mod program;
 pub mod provider;
 #[cfg(all(feature = "serial", unix))]
 pub mod serial;
+#[cfg(all(feature = "trace", feature = "std"))]
+pub mod trace;
 #[cfg(feature = "tokio")]
 pub mod transport;
 #[cfg(feature = "udp")]
