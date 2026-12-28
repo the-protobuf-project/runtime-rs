@@ -14,8 +14,7 @@ agree on the wire.
 - [Connect and using](#connect-and-using)
 - [Publish, call and stream](#publish-call-and-stream)
 - [The transports](#the-transports)
-- [Errors](#errors)
-- [The generated service code and the starter](#the-generated-service-code-and-the-starter)
+- [Errors](#errors) and [the generated service code and the starter](#the-generated-service-code-and-the-starter)
 - [Security](#security) and [what is tested](#what-is-tested)
 - [What is not built](#what-is-not-built) and [diagrams wanted](#diagrams-wanted)
 
@@ -39,6 +38,7 @@ The package is `tpp-link` and the library is imported as `link`. It is not publi
 | `udp` | `udp` | Datagrams: `Udp::connect`, `Udp::using` and `Listener` |
 | `serial` | `serial` | A tty as a byte stream on macOS and Linux, termios through `rustix`, no `unsafe` |
 | `program` | `program` | `connect` and `using` (`connect_with` and `using_with` take `Options`, such as the protection): a task that owns the core and the transport, and the `Link` handle |
+| `trace` | `trace` | Call tracing, off by default: typed events from the core, a `TraceSink` for the program layer and a recorder; `docs/tracing.md` |
 | `codec` | `protobuf` for `Prost` | `Codec<T>` and `Raw`; `Prost` is protobuf (codec id 1) on `prost` |
 
 `std` is a default feature. `wire` and `core` build without it. The binary `linkpeer` is the peer

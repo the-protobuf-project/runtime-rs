@@ -71,3 +71,8 @@ pub mod wire;
 ))]
 #[doc = include_str!("../README.md")]
 pub struct ReadmeDoctests;
+
+/// The snippet of `docs/tracing.md`, compiled as a doctest.
+#[cfg(all(doctest, feature = "trace", feature = "program"))]
+#[doc = include_str!("../docs/tracing.md")]
+pub struct TracingDoctests;
