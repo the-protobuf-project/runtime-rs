@@ -36,10 +36,7 @@
 //! (spec section 10); nothing here is called secure or reviewed. The other transports (CAN, MQTT,
 //! Bluetooth) are not built.
 //!
-//! # Design
-//!
-//! See `DESIGN.md` in the crate folder for the layout, the decisions and the open
-//! questions, and `docs/vector-status.md` for the state of the shared vectors.
+//! `docs/vector-status.md` has the state of the shared vectors.
 
 #![cfg_attr(not(feature = "std"), no_std)]
 // The one module with unsafe code is serial/comm_windows.rs: no other build of the crate can have any.
