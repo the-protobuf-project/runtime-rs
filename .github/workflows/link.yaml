@@ -1,0 +1,41 @@
+name: Link
+
+# The Link tests on the three systems that Link is for. ci.yml runs every module on Linux for main; this one runs on the
+# working branch too, and only when Link changes.
+on:
+  push:
+    branches: [main, feat/link]
+    paths: ["link/**", "Cargo.lock", ".github/workflows/link.yaml"]
+  pull_request:
+    paths: ["link/**", "Cargo.lock", ".github/workflows/link.yaml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Link (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The vectors and golden files are compared byte by byte.
+      - name: Keep line endings
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Test
+        run: cargo test --locked -p tpp-link --all-features
