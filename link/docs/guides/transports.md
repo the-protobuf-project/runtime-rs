@@ -42,7 +42,7 @@ Not tried: UDP through a router, and Linux.
 
 ## Serial
 
-Serial runs on macOS and Linux. It needs the feature `serial`.
+Serial is for macOS, Linux and Windows, where the port is a name like `COM3`. The Windows code is compiled and has not run with a real port. It needs the feature `serial`.
 
 ```rust
 use link::core::Config;

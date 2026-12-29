@@ -20,7 +20,7 @@ You need Rust 1.99 or newer (`rust-version` in the root `Cargo.toml`). The libra
 brew install rustup protobuf && rustup default stable   # macOS
 ```
 
-Not tried: Linux (`sudo apt install protobuf-compiler` and rustup from rustup.rs) and Windows. The `serial` module is for Unix only. UDP and memory do not depend on the platform.
+Not tried: Linux (`sudo apt install protobuf-compiler` and rustup from rustup.rs) and Windows. On Windows everything but `provider` was compiled, from a Mac; `provider` needs a C compiler for Windows. UDP and memory do not depend on the platform.
 
 ## Get the library
 
@@ -64,7 +64,7 @@ The library is imported as `link`.
 | `transport` | `tokio` | The `Transport` trait and its facts |
 | `memory` | `memory` | Two ends in one process, with drop, repeat, reorder, delay and corruption from a seed |
 | `udp` | `udp` | Datagrams: `Udp::connect`, `Udp::using` and `Listener` |
-| `serial` | `serial` | A tty as a byte stream on macOS and Linux |
+| `serial` | `serial` | A serial port as a byte stream on macOS, Linux and Windows |
 | `program` | `program` | `connect` and `using`: a task that owns the core and the transport, and the `Link` handle |
 | `codec` | `protobuf` | `Codec<T>` and `Prost`, protobuf on `prost` |
 | `provider` | `provider` | The crypto of [encryption](encryption.md), on `ring` and `curve25519-dalek` |

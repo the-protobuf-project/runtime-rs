@@ -20,9 +20,18 @@ pub struct Udp {
     buf: Vec<u8>,
 }
 
-/// An ICMP refusal from a peer that is not there yet is a lost unit, not a fault.
-fn refused(e: &std::io::Error) -> bool {
+/// An ICMP refusal from a peer that is not there yet is a lost unit, not a fault. Windows reports
+/// it as a reset, and an expired time to live as `WSAENETRESET` (10052).
+pub(super) fn refused(e: &std::io::Error) -> bool {
     e.kind() == ErrorKind::ConnectionRefused
+        || cfg!(windows)
+            && (e.kind() == ErrorKind::ConnectionReset || e.raw_os_error() == Some(10052))
+}
+
+/// A datagram above the buffer of the read. Windows cuts it and says so with `WSAEMSGSIZE`
+/// (10040); elsewhere it is cut with no error.
+fn too_long(e: &std::io::Error) -> bool {
+    cfg!(windows) && e.raw_os_error() == Some(10040)
 }
 
 impl Udp {
@@ -87,7 +96,7 @@ impl Transport for Udp {
             match self.sock.recv(&mut self.buf).await {
                 Ok(n) if n <= self.mtu => return Some(Event::Received(self.buf[..n].to_vec())),
                 Ok(_) => {}
-                Err(e) if refused(&e) => {}
+                Err(e) if refused(&e) || too_long(&e) => {}
                 Err(e) => {
                     self.done = true;
                     return Some(Event::Down(Some(e.to_string())));

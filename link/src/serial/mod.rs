@@ -1,14 +1,25 @@
 //! The serial transport: a tty as a byte stream (spec section 4.4). The line keeps
 //! its order and promises nothing else, so Link adds COBS framing and the CRC trailer.
 //!
-//! [`Serial::connect`] opens the tty raw and non-blocking, 8N1, and owns it;
-//! [`Serial::using`] borrows an open tty, never changes its flags or speed and never
-//! closes it. The termios calls go through `rustix`, which has them as safe functions,
-//! so this crate keeps `forbid(unsafe_code)`. Unix only (macOS and Linux).
+//! [`Serial::connect`] opens the port raw and non-blocking, 8N1, and owns it;
+//! [`Serial::using`] borrows an open one, never changes its flags or speed and never
+//! closes it. On macOS and Linux the termios calls go through `rustix`, which has them as
+//! safe functions, so this crate keeps `forbid(unsafe_code)` there. On Windows the port is
+//! `COM3` and the like; the settings of a line have no safe function, so the module
+//! `comm_windows` holds the few unsafe calls. The Windows code is compiled and has tests
+//! over a named pipe; it has not run with a real port.
 
-mod port;
+#[cfg(windows)]
+mod comm_windows;
+#[cfg(unix)]
+mod port_unix;
+#[cfg(windows)]
+mod port_windows;
 
-pub use port::Serial;
+#[cfg(unix)]
+pub use port_unix::Serial;
+#[cfg(windows)]
+pub use port_windows::Serial;
 
 use core::fmt;
 
@@ -65,7 +76,8 @@ pub enum SerialError {
     Baud(u32),
     /// A required fact that a serial line lacks.
     Missing(MissingError),
-    /// `using` needs a descriptor that is non-blocking: it never changes the flags.
+    /// `using` needs a descriptor that is non-blocking (on Windows, a handle opened with
+    /// `FILE_FLAG_OVERLAPPED`): it never changes the flags.
     Blocking,
     /// The system said no.
     Io(std::io::Error),
@@ -91,6 +103,7 @@ impl From<MissingError> for SerialError {
     }
 }
 
+#[cfg(unix)]
 impl From<rustix::io::Errno> for SerialError {
     fn from(e: rustix::io::Errno) -> Self {
         Self::Io(e.into())

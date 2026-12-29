@@ -32,8 +32,9 @@ tokio = ["std", "dep:tokio", "dep:async-trait"]
 memory = ["tokio"]
 # The UDP transport: connect, using a socket, and a listener for one link per remote address.
 udp = ["tokio"]
-# The serial transport (a tty as a byte stream, macOS and Linux); termios through rustix, safe.
-serial = ["tokio", "dep:rustix"]
+# The serial transport (a serial port as a byte stream, macOS, Linux and Windows); termios through rustix,
+# safe; on Windows the settings of the line through windows-sys.
+serial = ["tokio", "dep:rustix", "dep:windows-sys"]
 # The MQTT 5 transport (spec section 4.7): one PUBLISH for each unit, on rumqttc, the client that streams uses.
 mqtt = ["tokio", "dep:rumqttc"]
 # The program layer: Connect and Use, the Link contract on a task over a transport.
@@ -53,8 +54,6 @@ test-hooks = []
 [dependencies]
 tokio = { workspace = true, optional = true }
 async-trait = { workspace = true, optional = true }
-# Already in Cargo.lock (1.1.6, through other crates); safe termios, open and read and write.
-rustix = { version = "1.1", default-features = false, features = ["std", "termios", "fs"], optional = true }
 prost = { workspace = true, optional = true }
 # The MQTT 5 client of the feature `mqtt`: the same version, source and features as the streams crate. Its own
 # TLS and crypto-provider code is not built for Link (spec 4.7: TLS is the deployment's, not Link's).
@@ -79,6 +78,16 @@ prost-reflect = { workspace = true }
 serde_json = { workspace = true }
 # An in-process MQTT 5 broker on 127.0.0.1, as in the tests of streams, so the tests of the feature `mqtt` need no broker.
 rumqttd = { version = "0.20", default-features = false }
+
+[target.'cfg(unix)'.dependencies]
+# Already in Cargo.lock (1.1.6, through other crates); safe termios, open and read and write.
+rustix = { version = "1.1", default-features = false, features = ["std", "termios", "fs"], optional = true }
+
+[target.'cfg(windows)'.dependencies]
+# Already in Cargo.lock (0.61.2, through tokio): the declarations of the serial port calls, no code.
+windows-sys = { version = "0.61", features = ["Win32_Devices_Communication", "Win32_Foundation", "Win32_Storage_FileSystem"], optional = true }
+
+[target.'cfg(unix)'.dev-dependencies]
 rustix = { version = "1.1", default-features = false, features = ["std", "termios", "fs", "pty"] }
 
 # The primitives of the provider against published vectors (feature `provider`).

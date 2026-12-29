@@ -9,6 +9,7 @@ use tokio::net::UdpSocket;
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
+use super::sock::refused;
 use super::{Options, UdpError, facts};
 use crate::transport::{Event, Facts, Transport, TransportError};
 
@@ -165,9 +166,7 @@ impl Transport for Peer {
             return Err(TransportError::UnitTooLarge);
         }
         match self.sock.send_to(unit, self.addr).await {
-            Err(e) if e.kind() != std::io::ErrorKind::ConnectionRefused => {
-                Err(TransportError::Other(e.to_string()))
-            }
+            Err(e) if !refused(&e) => Err(TransportError::Other(e.to_string())),
             _ => Ok(()),
         }
     }

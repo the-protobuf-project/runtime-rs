@@ -22,7 +22,7 @@
 //! - `memory` ([`memory`]): a wire of two ends with the bad link profiles of the other runtimes.
 //! - `udp` ([`udp`]): UDP datagrams, connected, borrowed, or from a listener.
 //! - `mqtt` ([`mqtt`]): MQTT 5 through a broker, one PUBLISH for each unit, as a device or as a host.
-//! - `serial` ([`serial`]): a tty as a byte stream, macOS and Linux, termios through `rustix`.
+//! - `serial` ([`serial`]): a serial port as a byte stream, macOS, Linux and Windows.
 //! - `program` ([`program`]): `connect` and `using`, the `Link` contract on a task, and
 //!   the typed functions over a [`codec::Codec`].
 //! - `protobuf` ([`codec::Prost`]): the protobuf codec, on the `prost` crate.
@@ -42,7 +42,9 @@
 //! questions, and `docs/vector-status.md` for the state of the shared vectors.
 
 #![cfg_attr(not(feature = "std"), no_std)]
-#![forbid(unsafe_code)]
+// The one module with unsafe code is serial/comm_windows.rs: no other build of the crate can have any.
+#![cfg_attr(not(all(windows, feature = "serial")), forbid(unsafe_code))]
+#![cfg_attr(all(windows, feature = "serial"), deny(unsafe_code))]
 #![warn(missing_docs)]
 
 extern crate alloc;
