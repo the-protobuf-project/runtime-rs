@@ -14,7 +14,7 @@
   <a href="#install"><img src="https://img.shields.io/badge/homebrew-with%20first%20release-FCC005" alt="Homebrew: with the first release"></a>
   <a href="docs/guides/install.md"><img src="https://img.shields.io/badge/rust-1.99%2B-4186F5" alt="Rust 1.99 or newer"></a>
   <a href="docs/guides/install.md"><img src="https://img.shields.io/badge/platforms-macOS-4186F5" alt="Platforms: macOS"></a>
-  <a href="docs/guides/transports.md"><img src="https://img.shields.io/badge/wires-UDP%20%7C%20Serial%20%7C%20Memory-0F9C58" alt="Wires: UDP, Serial, Memory"></a>
+  <a href="docs/guides/transports.md"><img src="https://img.shields.io/badge/wires-UDP%20%7C%20Serial%20%7C%20MQTT%20%7C%20Memory-0F9C58" alt="Wires: UDP, Serial, MQTT, Memory"></a>
   <a href="../LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache 2.0"></a>
   <!-- Prepared for later; show them when they are true:
   <a href="https://github.com/the-protobuf-project/runtime-rs/releases"><img src="https://img.shields.io/github/v/release/the-protobuf-project/runtime-rs" alt="Latest release"></a>
@@ -111,7 +111,8 @@ To use another wire, change the `Udp::connect` line. The complete example, with 
 | UDP | `udp` | A computer, against a C device |
 | Serial and USB serial | `serial` | Simulated: a pseudo-terminal |
 | Memory | `memory` | Simulated: two ends in one process |
-| Bluetooth, CAN, MQTT | none | Not built |
+| MQTT 5 | `mqtt` | A computer, against a test broker in the same process |
+| Bluetooth, CAN | none | Not built |
 
 ## Guides
 
