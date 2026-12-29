@@ -5,9 +5,9 @@ name: Link
 on:
   push:
     branches: [main, feat/link]
-    paths: ["link/**", "Cargo.lock", ".github/workflows/link.yaml"]
+    paths: ["link/**", "updates/**", "Cargo.lock", ".github/workflows/link.yaml"]
   pull_request:
-    paths: ["link/**", "Cargo.lock", ".github/workflows/link.yaml"]
+    paths: ["link/**", "updates/**", "Cargo.lock", ".github/workflows/link.yaml"]
 
 permissions:
   contents: read
@@ -38,4 +38,4 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - name: Test
-        run: cargo test --locked -p tpp-link --all-features
+        run: cargo test --locked -p tpp-link -p tpp-updates --all-features

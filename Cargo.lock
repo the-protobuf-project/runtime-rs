@@ -9778,6 +9778,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "tpp-updates"
+version = "0.1.0"
+dependencies = [
+ "prost",
+ "prost-build",
+ "prost-types",
+ "ring",
+ "thiserror 2.0.21",
+ "tokio",
+ "tpp-link",
+]
+
+[[package]]
 name = "tracing"
 version = "0.1.44"
 source = "registry+https://github.com/rust-lang/crates.io-index"

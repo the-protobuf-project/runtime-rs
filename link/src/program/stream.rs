@@ -76,12 +76,16 @@ impl Stream {
         self.submit(payload, |done| Body::Item { done }).await
     }
 
-    /// Sends the END of the request stream, once, behind the last item.
+    /// Sends the END of the request stream, once, behind the last item. A peer that answered OK
+    /// before the end needs none: [`Stream::result`] has the answer.
     pub async fn close_send(&self) -> Result<(), LinkError> {
         if self.sealed.swap(true, Ordering::AcqRel) {
             return Err(LinkError::Core(Error::InvalidArgument));
         }
-        self.submit(&[], |done| Body::End { done }).await
+        match self.submit(&[], |done| Body::End { done }).await {
+            Err(LinkError::Core(Error::NotFound)) if self.status() == Some(Ok(())) => Ok(()),
+            r => r,
+        }
     }
 
     /// The next reply item and consumes it; `None` at the end of a call that succeeded.

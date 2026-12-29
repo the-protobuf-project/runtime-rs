@@ -1,0 +1,396 @@
+updatevec 1 rollout
+# rollout.vec: written by updates/vectors/tools (see ../README.md); do not edit by hand.
+# rollout.vec: the bucket and the decision of the policy function (docs/updates/rollout.md sections 3 to 6).
+# bucket: the first 8 bytes of SHA-256(salt, a zero byte, device_id) as a big-endian u64, modulo 10000. Strings are hex here.
+# salt "rel-1", device_id "dev-0001" (worked value of rollout.md section 5)
+bucket bucket_01 salt=72656C2D31 device=6465762D30303031 -> hash8=9BE143FFCB97A4A7 bucket=2087
+# salt "rel-1", device_id "dev-0002" (worked value of rollout.md section 5)
+bucket bucket_02 salt=72656C2D31 device=6465762D30303032 -> hash8=33ACA99A3AB8B24C bucket=8092
+# salt "rel-2", device_id "dev-0001" (worked value of rollout.md section 5)
+bucket bucket_03 salt=72656C2D32 device=6465762D30303031 -> hash8=E90D8F57ECAD76C0 bucket=5440
+# salt "", device_id "a" (worked value of rollout.md section 5)
+bucket bucket_04 salt=- device=61 -> hash8=022A6979E6DAB7AA bucket=6266
+# salt "fw-2.0.0", device_id "board-7f3a" (worked value of rollout.md section 5)
+bucket bucket_05 salt=66772D322E302E30 device=626F6172642D37663361 -> hash8=545A0EBBCE5BECCF bucket=9775
+# salt "rel-1", device_id "dev-0003"
+bucket bucket_06 salt=72656C2D31 device=6465762D30303033 -> hash8=AB01D6C2BCE65CBC bucket=828
+# salt "rel-1", device_id "dev-0100"
+bucket bucket_07 salt=72656C2D31 device=6465762D30313030 -> hash8=0AB7EA4F29545A01 bucket=9297
+# salt "rel-1", device_id "x"
+bucket bucket_08 salt=72656C2D31 device=78 -> hash8=510E3B91CACF2585 bucket=1893
+# salt "rel-1", device_id "dev-99999"
+bucket bucket_09 salt=72656C2D31 device=6465762D3939393939 -> hash8=13750CAF4A2D0ED2 bucket=4546
+# salt "rel-1", device_id "Ger\u00e4t-1"
+bucket bucket_10 salt=72656C2D31 device=476572C3A4742D31 -> hash8=58EE9CBA89D1C36A bucket=250
+# salt "rel-2", device_id "dev-0003"
+bucket bucket_11 salt=72656C2D32 device=6465762D30303033 -> hash8=511862434E936D84 bucket=4116
+# salt "rel-2", device_id "dev-0100"
+bucket bucket_12 salt=72656C2D32 device=6465762D30313030 -> hash8=93F1CEDDADD8320B bucket=5915
+# salt "rel-2", device_id "x"
+bucket bucket_13 salt=72656C2D32 device=78 -> hash8=5913719D4495CDB5 bucket=1141
+# salt "rel-2", device_id "dev-99999"
+bucket bucket_14 salt=72656C2D32 device=6465762D3939393939 -> hash8=6E20B1FEDD4A8793 bucket=2595
+# salt "rel-2", device_id "Ger\u00e4t-1"
+bucket bucket_15 salt=72656C2D32 device=476572C3A4742D31 -> hash8=3456ECD1DB31F74C bucket=3964
+# salt "rel-3", device_id "dev-0003"
+bucket bucket_16 salt=72656C2D33 device=6465762D30303033 -> hash8=02E284F25B9FE84C bucket=2540
+# salt "rel-3", device_id "dev-0100"
+bucket bucket_17 salt=72656C2D33 device=6465762D30313030 -> hash8=541EC2AAC8FC21AC bucket=2060
+# salt "rel-3", device_id "x"
+bucket bucket_18 salt=72656C2D33 device=78 -> hash8=6234BE86D227F712 bucket=1458
+# salt "rel-3", device_id "board-7f3a"
+bucket bucket_19 salt=72656C2D33 device=626F6172642D37663361 -> hash8=A38AB32A43105316 bucket=5750
+# salt "rel-3", device_id "dev-99999"
+bucket bucket_20 salt=72656C2D33 device=6465762D3939393939 -> hash8=8633299D83D575F5 bucket=5829
+# salt "rel-3", device_id "Ger\u00e4t-1"
+bucket bucket_21 salt=72656C2D33 device=476572C3A4742D31 -> hash8=AC236B45A4772CB2 bucket=7058
+# salt "rel-4", device_id "dev-0003"
+bucket bucket_22 salt=72656C2D34 device=6465762D30303033 -> hash8=1291B29074998108 bucket=9816
+# salt "rel-4", device_id "dev-0100"
+bucket bucket_23 salt=72656C2D34 device=6465762D30313030 -> hash8=91ED9DA350C657C7 bucket=2151
+# salt "rel-4", device_id "x"
+bucket bucket_24 salt=72656C2D34 device=78 -> hash8=2F278CD1EEBD94AF bucket=3855
+# salt "rel-4", device_id "board-7f3a"
+bucket bucket_25 salt=72656C2D34 device=626F6172642D37663361 -> hash8=B34E2C466740025D bucket=2733
+# salt "rel-4", device_id "dev-99999"
+bucket bucket_26 salt=72656C2D34 device=6465762D3939393939 -> hash8=D7E30FB695A678C9 bucket=4745
+# salt "rel-4", device_id "Ger\u00e4t-1"
+bucket bucket_27 salt=72656C2D34 device=476572C3A4742D31 -> hash8=CE10A0F4D70ED207 bucket=2407
+# salt "rel-10", device_id "dev-0003"
+bucket bucket_28 salt=72656C2D3130 device=6465762D30303033 -> hash8=4EFBEB9FD0D3F18A bucket=1946
+# salt "rel-10", device_id "dev-0100"
+bucket bucket_29 salt=72656C2D3130 device=6465762D30313030 -> hash8=79E92DA47924DC8F bucket=8463
+# salt "rel-10", device_id "x"
+bucket bucket_30 salt=72656C2D3130 device=78 -> hash8=9E0DA7A7E16FE59C bucket=6316
+# salt "rel-10", device_id "board-7f3a"
+bucket bucket_31 salt=72656C2D3130 device=626F6172642D37663361 -> hash8=65AA5ADC816B7C89 bucket=3113
+# salt "rel-10", device_id "dev-99999"
+bucket bucket_32 salt=72656C2D3130 device=6465762D3939393939 -> hash8=B35019A2DA4A6093 bucket=6851
+# salt "rel-10", device_id "Ger\u00e4t-1"
+bucket bucket_33 salt=72656C2D3130 device=476572C3A4742D31 -> hash8=29ABCCE86A6775A7 bucket=1751
+# salt "fw-2.0.0", device_id "dev-0003"
+bucket bucket_34 salt=66772D322E302E30 device=6465762D30303033 -> hash8=CE6534B2A7842249 bucket=8713
+# salt "fw-2.0.0", device_id "dev-0100"
+bucket bucket_35 salt=66772D322E302E30 device=6465762D30313030 -> hash8=2F7D799B0557123E bucket=9150
+# salt "fw-2.0.0", device_id "x"
+bucket bucket_36 salt=66772D322E302E30 device=78 -> hash8=19C17D33E1C4F70F bucket=1007
+# salt "fw-2.0.0", device_id "dev-99999"
+bucket bucket_37 salt=66772D322E302E30 device=6465762D3939393939 -> hash8=B0D4446CA37E8D19 bucket=2409
+# salt "fw-2.0.0", device_id "Ger\u00e4t-1"
+bucket bucket_38 salt=66772D322E302E30 device=476572C3A4742D31 -> hash8=851CD6B44E56942B bucket=8075
+# salt "", device_id "dev-0003"
+bucket bucket_39 salt=- device=6465762D30303033 -> hash8=196E30AF24981369 bucket=6825
+# salt "", device_id "dev-0100"
+bucket bucket_40 salt=- device=6465762D30313030 -> hash8=66DB96408A99BC70 bucket=7536
+# salt "", device_id "x"
+bucket bucket_41 salt=- device=78 -> hash8=3C7E9BC930DC93F0 bucket=2752
+# salt "", device_id "board-7f3a"
+bucket bucket_42 salt=- device=626F6172642D37663361 -> hash8=EB3F4E6224411185 bucket=1925
+# salt "", device_id "dev-99999"
+bucket bucket_43 salt=- device=6465762D3939393939 -> hash8=22857DE1D846093A bucket=9210
+# salt "", device_id "Ger\u00e4t-1"
+bucket bucket_44 salt=- device=476572C3A4742D31 -> hash8=B461598F2ABAFE1F bucket=5327
+# salt "0123456789abcdef0123456789abcdef", device_id "dev-0003"
+bucket bucket_45 salt=3031323334353637383961626364656630313233343536373839616263646566 device=6465762D30303033 -> hash8=437C8B07901F1AE7 bucket=2599
+# salt "0123456789abcdef0123456789abcdef", device_id "dev-0100"
+bucket bucket_46 salt=3031323334353637383961626364656630313233343536373839616263646566 device=6465762D30313030 -> hash8=321F6832E05893AD bucket=1997
+# salt "0123456789abcdef0123456789abcdef", device_id "x"
+bucket bucket_47 salt=3031323334353637383961626364656630313233343536373839616263646566 device=78 -> hash8=77EEF9E7FBD81DF0 bucket=6768
+# salt "0123456789abcdef0123456789abcdef", device_id "board-7f3a"
+bucket bucket_48 salt=3031323334353637383961626364656630313233343536373839616263646566 device=626F6172642D37663361 -> hash8=9F6B9EA9E8DB05BD bucket=1613
+# salt "0123456789abcdef0123456789abcdef", device_id "dev-99999"
+bucket bucket_49 salt=3031323334353637383961626364656630313233343536373839616263646566 device=6465762D3939393939 -> hash8=426D25130D663629 bucket=3961
+# salt "0123456789abcdef0123456789abcdef", device_id "Ger\u00e4t-1"
+bucket bucket_50 salt=3031323334353637383961626364656630313233343536373839616263646566 device=476572C3A4742D31 -> hash8=8815AE648A1FE30A bucket=1242
+# salt "rel-1", device_id "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" (a device_id of 64 bytes)
+bucket bucket_51 salt=72656C2D31 device=64646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464 -> hash8=E2ACDBAE5F0908B6 bucket=6390
+# salt "ssssssssssssssssssssssssssssssss", device_id "z" (a salt of 32 bytes and a device_id of one byte)
+bucket bucket_52 salt=7373737373737373737373737373737373737373737373737373737373737373 device=7A -> hash8=BBBC8904B97FF11F bucket=1615
+
+# The function: the rules of rollout.md section 4, in order. The first lines are the base that the cases change.
+base dev_id=dev-0001 dev_groups=- dev_product=7470702D757064617465732D74657374 dev_hw_rev=3 dev_running=1.2.3.4 dev_floor=5 dev_audience=00000000000000000000000000000000 dev_failures=0 dev_last_failure_s=0 rel_id=rel-1 rel_version=1.3.0.0 rel_security_version=6 rel_min_current=1.2.0.0 rel_hw_mask=10 rel_product=7470702D757064617465732D74657374 rel_audience=00000000000000000000000000000000 rel_withdrawn=0 pol_salt=- pol_test_groups=- pol_only_groups=- pol_deny_groups=- pol_stages=0:0,86400:100,259200:1000,604800:10000 pol_paused=0 pol_max_attempts=3 pol_retry_backoff_s=0 pol_pause_rule=20:500 pol_stop_rule=20:2000 fleet_ended=0 fleet_failed=0 now_s=1000000
+
+# The base: the four stages are open, the last has 10000, the bucket is 2087 (rule 15).
+decide base_offered -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# Rule 1: two stages at the same time (open_at_s must rise strictly).
+decide invalid_stage_times_equal pol_stages=0:0,0:100 -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# Rule 1: the second stage opens before the first.
+decide invalid_stage_times_falling pol_stages=100:0,50:100 -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# Rule 1: percent_bp falls from 500 to 100.
+decide invalid_percent_falling pol_stages=0:500,100:100 -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# Rule 1: percent_bp 10001.
+decide invalid_percent_10001 pol_stages=0:10001 -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# Rule 1: nine stages (up to 8).
+decide invalid_nine_stages pol_stages=1:0,2:1,3:2,4:3,5:4,6:5,7:6,8:7,9:8 -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# Rule 1: max_attempts 0 (1 to 10).
+decide invalid_max_attempts_0 pol_max_attempts=0 -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# Rule 1: max_attempts 11.
+decide invalid_max_attempts_11 pol_max_attempts=11 -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# Rule 1: retry_backoff_s 2592001 (up to 2592000).
+decide invalid_backoff_2592001 pol_retry_backoff_s=2592001 -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# Rule 1: nine test groups (up to 8).
+decide invalid_nine_test_groups pol_test_groups=g1,g2,g3,g4,g5,g6,g7,g8,g9 -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# Rule 1: a group name of 33 bytes (1 to 32).
+decide invalid_group_name_33 pol_only_groups=nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# Rule 1: a salt of 33 bytes (0 to 32).
+decide invalid_salt_33 pol_salt=sssssssssssssssssssssssssssssssss -> offer=0 reason=HOLD_INVALID_POLICY bucket=5594 next=0 stop=0
+# Rules 1 and 2: an invalid policy on a withdrawn release: rule 1 decides.
+decide invalid_before_withdrawn rel_withdrawn=1 pol_stages=0:10001 -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# The limit: eight stages are valid.
+decide limit_eight_stages pol_stages=1:0,2:1,3:2,4:3,5:4,6:5,7:6,8:10000 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# The limit: max_attempts 1 and no failure.
+decide limit_max_attempts_1 pol_max_attempts=1 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# The limit: max_attempts 10.
+decide limit_max_attempts_10 pol_max_attempts=10 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# The limit: retry_backoff_s 2592000.
+decide limit_backoff_2592000 pol_retry_backoff_s=2592000 now_s=3000000 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# The limit: a salt of 32 bytes.
+decide limit_salt_32 pol_salt=ssssssssssssssssssssssssssssssss -> offer=1 reason=OFFER_IN_STAGE bucket=5772 next=0 stop=0
+# The limit: eight test groups, the device in none.
+decide limit_eight_groups pol_test_groups=g1,g2,g3,g4,g5,g6,g7,g8 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# The limit: a test group of 32 bytes, the device in it.
+decide limit_group_name_32 dev_groups=nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn pol_test_groups=nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn -> offer=1 reason=OFFER_TEST_GROUP bucket=2087 next=0 stop=0
+# Rule 2: the release is withdrawn.
+decide withdrawn rel_withdrawn=1 -> offer=0 reason=HOLD_WITHDRAWN bucket=2087 next=0 stop=0
+# Rules 2 and 3: withdrawn and a wrong product: rule 2 decides.
+decide withdrawn_before_not_applicable dev_product=7570702D757064617465732D74657374 rel_withdrawn=1 -> offer=0 reason=HOLD_WITHDRAWN bucket=2087 next=0 stop=0
+# Rule 3: the product_id differs.
+decide not_applicable_product dev_product=7570702D757064617465732D74657374 -> offer=0 reason=HOLD_NOT_APPLICABLE bucket=2087 next=0 stop=0
+# Rule 3: bit 2 of hw_mask (0x0A) is clear, this board is revision 2.
+decide not_applicable_hardware dev_hw_rev=2 -> offer=0 reason=HOLD_NOT_APPLICABLE bucket=2087 next=0 stop=0
+# Rule 3: the release has an audience and the device has none.
+decide not_applicable_audience rel_audience=67726F75702D61000000000000000000 -> offer=0 reason=HOLD_NOT_APPLICABLE bucket=2087 next=0 stop=0
+# Rule 3: the release has an audience that is not the device's.
+decide not_applicable_other_audience dev_audience=67726F75702D62000000000000000000 rel_audience=67726F75702D61000000000000000000 -> offer=0 reason=HOLD_NOT_APPLICABLE bucket=2087 next=0 stop=0
+# Rule 3: the device's security_floor 7 is above the release's security_version 6.
+decide not_applicable_floor dev_floor=7 -> offer=0 reason=HOLD_NOT_APPLICABLE bucket=2087 next=0 stop=0
+# The floor equal to the release's security_version is not above it.
+decide applicable_floor_equal dev_floor=6 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# The audiences are equal.
+decide applicable_audience_match dev_audience=67726F75702D61000000000000000000 rel_audience=67726F75702D61000000000000000000 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# The release has no audience and the device has one.
+decide applicable_release_for_all dev_audience=67726F75702D61000000000000000000 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# Rules 3 and 4: a wrong product on a running version equal to the release's: rule 3 decides.
+decide not_applicable_before_current dev_product=7570702D757064617465732D74657374 dev_running=1.3.0.0 -> offer=0 reason=HOLD_NOT_APPLICABLE bucket=2087 next=0 stop=0
+# Rule 4: the running version equals the release's.
+decide already_current_equal dev_running=1.3.0.0 -> offer=0 reason=HOLD_ALREADY_CURRENT bucket=2087 next=0 stop=0
+# Rule 4: the running version is above the release's.
+decide already_current_newer dev_running=2.0.0.0 -> offer=0 reason=HOLD_ALREADY_CURRENT bucket=2087 next=0 stop=0
+# Rules 4 and 5: current and below a minimum that is above the release: rule 4 decides.
+decide already_current_before_intermediate dev_running=1.3.0.0 rel_min_current=1.4.0.0 -> offer=0 reason=HOLD_ALREADY_CURRENT bucket=2087 next=0 stop=0
+# Rule 5: the running version 1.2.3.4 is below min_current_version 1.2.3.5.
+decide needs_intermediate rel_min_current=1.2.3.5 -> offer=0 reason=HOLD_NEEDS_INTERMEDIATE bucket=2087 next=0 stop=0
+# min_current_version equal to the running version is not above it.
+decide minimum_is_running rel_min_current=1.2.3.4 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# min_current_version all zero: no minimum.
+decide minimum_zero rel_min_current=0.0.0.0 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# Rule 6: the device is in a deny group.
+decide denied_group dev_groups=blocked pol_deny_groups=blocked -> offer=0 reason=HOLD_DENIED_GROUP bucket=2087 next=0 stop=0
+# Rule 6: one of the device's two groups is denied.
+decide denied_one_of_two dev_groups=alpha,blocked pol_deny_groups=zeta,blocked -> offer=0 reason=HOLD_DENIED_GROUP bucket=2087 next=0 stop=0
+# A deny list that holds no group of the device.
+decide denied_not_in_list dev_groups=alpha pol_deny_groups=blocked -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# Rules 6 and 13: a denied device that is also in a test group: rule 6 decides.
+decide denied_before_test_group dev_groups=office,blocked pol_test_groups=office pol_deny_groups=blocked -> offer=0 reason=HOLD_DENIED_GROUP bucket=2087 next=0 stop=0
+# Rule 7: only_groups is not empty and the device is in none of them.
+decide only_groups_outside pol_only_groups=pilot -> offer=0 reason=HOLD_NOT_IN_AUDIENCE bucket=2087 next=0 stop=0
+# Rule 7: the device is in a group that is not in only_groups.
+decide only_groups_other_group dev_groups=alpha pol_only_groups=pilot -> offer=0 reason=HOLD_NOT_IN_AUDIENCE bucket=2087 next=0 stop=0
+# The device is in a group of only_groups.
+decide only_groups_inside dev_groups=alpha,pilot pol_only_groups=pilot -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# Rules 6 and 7: a device that is in only_groups and denied: rule 6 decides.
+decide denied_before_only_groups dev_groups=pilot,blocked pol_only_groups=pilot pol_deny_groups=blocked -> offer=0 reason=HOLD_DENIED_GROUP bucket=2087 next=0 stop=0
+# Rules 7 and 13: a test-group device outside only_groups: rule 7 decides.
+decide only_groups_before_test_group dev_groups=office pol_test_groups=office pol_only_groups=pilot -> offer=0 reason=HOLD_NOT_IN_AUDIENCE bucket=2087 next=0 stop=0
+# Rule 8: three failures, max_attempts 3.
+decide attempts_exhausted dev_failures=3 -> offer=0 reason=HOLD_ATTEMPTS_EXHAUSTED bucket=2087 next=0 stop=0
+# Rule 8: four failures.
+decide attempts_exhausted_more dev_failures=4 -> offer=0 reason=HOLD_ATTEMPTS_EXHAUSTED bucket=2087 next=0 stop=0
+# Two failures, max_attempts 3, the last long ago.
+decide attempts_left dev_failures=2 dev_last_failure_s=100 pol_retry_backoff_s=3600 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# Rules 8 and 9: exhausted and inside the wait: rule 8 decides.
+decide attempts_exhausted_before_backoff dev_failures=3 dev_last_failure_s=999990 pol_retry_backoff_s=3600 -> offer=0 reason=HOLD_ATTEMPTS_EXHAUSTED bucket=2087 next=0 stop=0
+# Rule 9: one failure 100 s ago, a wait of 3600 s: next_eval_s is the end of the wait.
+decide backoff dev_failures=1 dev_last_failure_s=999900 pol_retry_backoff_s=3600 -> offer=0 reason=HOLD_BACKOFF bucket=2087 next=1003500 stop=0
+# Rule 9: one second before the end of the wait.
+decide backoff_last_second dev_failures=1 dev_last_failure_s=996401 pol_retry_backoff_s=3600 -> offer=0 reason=HOLD_BACKOFF bucket=2087 next=1000001 stop=0
+# The wait ends exactly now (now is not before the end).
+decide backoff_ended dev_failures=1 dev_last_failure_s=996400 pol_retry_backoff_s=3600 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# retry_backoff_s 0: no wait.
+decide backoff_zero dev_failures=1 dev_last_failure_s=999999 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# Rules 9 and 10: inside the wait and paused: rule 9 decides.
+decide backoff_before_paused dev_failures=1 dev_last_failure_s=999900 pol_paused=1 pol_retry_backoff_s=3600 -> offer=0 reason=HOLD_BACKOFF bucket=2087 next=1003500 stop=0
+# Rule 10: the operator's pause.
+decide paused pol_paused=1 -> offer=0 reason=HOLD_PAUSED bucket=2087 next=0 stop=0
+# Rules 10 and 13: paused, and the device is in a test group: rule 10 decides.
+decide paused_before_test_group dev_groups=office pol_test_groups=office pol_paused=1 -> offer=0 reason=HOLD_PAUSED bucket=2087 next=0 stop=0
+# An empty salt is the release_id: the bucket equals that of the explicit salt rel-1 (the next case).
+decide salt_default_is_release -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# The salt rel-1 given explicitly: the same bucket.
+decide salt_explicit_same pol_salt=rel-1 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# A fixed salt and another release id: the bucket of the salt, not of the release.
+decide salt_fixed_other_release rel_id=rel-2 pol_salt=fixed-1 -> offer=1 reason=OFFER_IN_STAGE bucket=8620 next=0 stop=0
+# The default salt of another release, rel-2: another bucket for the same device.
+decide salt_other_release rel_id=rel-2 -> offer=1 reason=OFFER_IN_STAGE bucket=5440 next=0 stop=0
+# Rule 14: no stage is open at 100 s; the first opens at 3600 s.
+decide not_open pol_stages=3600:100,7200:10000 now_s=100 -> offer=0 reason=HOLD_NOT_OPEN bucket=2087 next=3600 stop=0
+# Rule 14: one second before the first stage.
+decide not_open_last_second pol_stages=3600:100,7200:10000 now_s=3599 -> offer=0 reason=HOLD_NOT_OPEN bucket=2087 next=3600 stop=0
+# Rule 13: a test-group device is offered before any stage is open.
+decide test_group_before_open dev_groups=office,alpha pol_test_groups=office pol_stages=3600:100,7200:10000 now_s=100 -> offer=1 reason=OFFER_TEST_GROUP bucket=2087 next=0 stop=0
+# The stage opens at exactly its open_at_s: it is open (bucket 2087 is not below 100).
+decide stage_opens_now pol_stages=3600:100,7200:10000 now_s=3600 -> offer=0 reason=HOLD_NOT_IN_STAGE bucket=2087 next=7200 stop=0
+# The example of section 6 at day 0: stage 0 with 0 basis points; the device is not in it.
+decide day0_test_group_only now_s=0 -> offer=0 reason=HOLD_NOT_IN_STAGE bucket=2087 next=86400 stop=0
+# The same at day 0 for a device of the test group.
+decide day0_test_group_offered dev_groups=office pol_test_groups=office now_s=0 -> offer=1 reason=OFFER_TEST_GROUP bucket=2087 next=0 stop=0
+# A test-group device whose bucket is above the stage is still offered (rule 13 before 15).
+decide test_group_beyond_stage dev_groups=office pol_test_groups=office now_s=90000 -> offer=1 reason=OFFER_TEST_GROUP bucket=2087 next=0 stop=0
+# Day 1 (86400 s): stage 1 has 100 basis points; a device of bucket 50 is in.
+decide day1_below_stage_1 dev_id=probe-30322 now_s=86400 -> offer=1 reason=OFFER_IN_STAGE bucket=50 next=0 stop=0
+# One second before day 1: stage 0 still decides, 0 basis points.
+decide day1_one_before dev_id=probe-30322 now_s=86399 -> offer=0 reason=HOLD_NOT_IN_STAGE bucket=50 next=86400 stop=0
+# Day 3 (259200 s): stage 2 has 1000 basis points; bucket 999 is in.
+decide day3_bucket_999 dev_id=probe-2891 now_s=259200 -> offer=1 reason=OFFER_IN_STAGE bucket=999 next=0 stop=0
+# Day 3: bucket 1000 is not below 1000.
+decide day3_bucket_1000 dev_id=probe-12787 now_s=259200 -> offer=0 reason=HOLD_NOT_IN_STAGE bucket=1000 next=604800 stop=0
+# A device that was in at day 1 (bucket 50) is in at day 3: a larger percentage only adds devices.
+decide day3_keeps_earlier dev_id=probe-30322 now_s=259200 -> offer=1 reason=OFFER_IN_STAGE bucket=50 next=0 stop=0
+# After the last stage opened and the device is not in it: next_eval_s is 0 (only a stage below 10000 can leave it out).
+decide last_stage_next_zero dev_id=probe-12739 pol_stages=0:100 -> offer=0 reason=HOLD_NOT_IN_STAGE bucket=500 next=0 stop=0
+# 0% is 0 basis points: bucket 0 is not below it, out (0 includes none).
+decide edge_0_percent_bucket_0 dev_id=probe-7683 pol_stages=0:0 -> offer=0 reason=HOLD_NOT_IN_STAGE bucket=0 next=0 stop=0
+# 0% is 0 basis points: bucket 9999 is not below it, out (0 includes none).
+decide edge_0_percent_bucket_9999 dev_id=probe-13178 pol_stages=0:0 -> offer=0 reason=HOLD_NOT_IN_STAGE bucket=9999 next=0 stop=0
+# 1% is 100 basis points: bucket 0 is below it, in.
+decide edge_1_percent_bucket_0 dev_id=probe-7683 pol_stages=0:100 -> offer=1 reason=OFFER_IN_STAGE bucket=0 next=0 stop=0
+# 1% is 100 basis points: bucket 99 is below it, in.
+decide edge_1_percent_bucket_99 dev_id=probe-3221 pol_stages=0:100 -> offer=1 reason=OFFER_IN_STAGE bucket=99 next=0 stop=0
+# 1% is 100 basis points: bucket 100 is not below it, out (0 includes none).
+decide edge_1_percent_bucket_100 dev_id=probe-27063 pol_stages=0:100 -> offer=0 reason=HOLD_NOT_IN_STAGE bucket=100 next=0 stop=0
+# 99% is 9900 basis points: bucket 9899 is below it, in.
+decide edge_99_percent_bucket_9899 dev_id=probe-9551 pol_stages=0:9900 -> offer=1 reason=OFFER_IN_STAGE bucket=9899 next=0 stop=0
+# 99% is 9900 basis points: bucket 9900 is not below it, out (0 includes none).
+decide edge_99_percent_bucket_9900 dev_id=probe-11625 pol_stages=0:9900 -> offer=0 reason=HOLD_NOT_IN_STAGE bucket=9900 next=0 stop=0
+# 99% is 9900 basis points: bucket 9999 is not below it, out (0 includes none).
+decide edge_99_percent_bucket_9999 dev_id=probe-13178 pol_stages=0:9900 -> offer=0 reason=HOLD_NOT_IN_STAGE bucket=9999 next=0 stop=0
+# 100% is 10000 basis points: bucket 0 is below it, in.
+decide edge_100_percent_bucket_0 dev_id=probe-7683 pol_stages=0:10000 -> offer=1 reason=OFFER_IN_STAGE bucket=0 next=0 stop=0
+# 100% is 10000 basis points: bucket 9999 is below it, in.
+decide edge_100_percent_bucket_9999 dev_id=probe-13178 pol_stages=0:10000 -> offer=1 reason=OFFER_IN_STAGE bucket=9999 next=0 stop=0
+# Rule 12: 2 of 20 failed, 20000 is above 500 times 20 (10000); the stop rule (40000) is not met.
+decide pause_rule_met fleet_ended=20 fleet_failed=2 -> offer=0 reason=HOLD_PAUSED_BY_FAILURE_RATE bucket=2087 next=0 stop=0
+# Rule 12: 1 of 20 failed, 10000 is not above 10000: not met.
+decide pause_rule_equal fleet_ended=20 fleet_failed=1 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# 19 of 19 failed, but the sample is under 20: neither rule is met.
+decide pause_rule_under_sample fleet_ended=19 fleet_failed=19 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# 2 of 40 failed, 20000 is not above 20000: the answer is back to an offer; nothing latches.
+decide pause_flips_back fleet_ended=40 fleet_failed=2 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# Rule 11: 5 of 20 failed, 50000 is above 2000 times 20 (40000); the pause rule is met too: rule 11 decides.
+decide stop_rule_met fleet_ended=20 fleet_failed=5 -> offer=0 reason=HOLD_STOPPED_BY_FAILURE_RATE bucket=2087 next=0 stop=1
+# Rule 11: 4 of 20 failed, 40000 is not above 40000: the stop rule is not met, the pause rule is.
+decide stop_rule_equal fleet_ended=20 fleet_failed=4 -> offer=0 reason=HOLD_PAUSED_BY_FAILURE_RATE bucket=2087 next=0 stop=0
+# 1000 of 1000 failed.
+decide stop_rule_all_failed fleet_ended=1000 fleet_failed=1000 -> offer=0 reason=HOLD_STOPPED_BY_FAILURE_RATE bucket=2087 next=0 stop=1
+# Rules 11 and 13: the stop rule is met and the device is in a test group: rule 11 decides.
+decide stop_before_test_group dev_groups=office pol_test_groups=office fleet_ended=20 fleet_failed=5 -> offer=0 reason=HOLD_STOPPED_BY_FAILURE_RATE bucket=2087 next=0 stop=1
+# Rules 12 and 13: the pause rule is met and the device is in a test group: rule 12 decides.
+decide pause_rule_before_test_group dev_groups=office pol_test_groups=office fleet_ended=20 fleet_failed=2 -> offer=0 reason=HOLD_PAUSED_BY_FAILURE_RATE bucket=2087 next=0 stop=0
+# Rules 10 and 11: paused by the operator and the stop rule is met: rule 10 decides, and suggest_stop is 1 all the same (a fact about the fleet).
+decide paused_before_stop_rule pol_paused=1 fleet_ended=20 fleet_failed=5 -> offer=0 reason=HOLD_PAUSED bucket=2087 next=0 stop=1
+# Rule 1: a device_id of 0 bytes (1 to 64); the file writes it as -.
+decide invalid_device_id_empty dev_id=- -> offer=0 reason=HOLD_INVALID_POLICY bucket=2203 next=0 stop=0
+# Rule 1: a device_id of 65 bytes.
+decide invalid_device_id_65 dev_id=ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd -> offer=0 reason=HOLD_INVALID_POLICY bucket=5310 next=0 stop=0
+# The limit: a device_id of 64 bytes.
+decide limit_device_id_64 dev_id=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd -> offer=1 reason=OFFER_IN_STAGE bucket=6390 next=0 stop=0
+# The limit: a device_id of 1 byte.
+decide limit_device_id_1 dev_id=x -> offer=1 reason=OFFER_IN_STAGE bucket=1893 next=0 stop=0
+# Rule 1: hw_rev 32 (0 to 31); a shift by 32 is not the same in every language.
+decide invalid_hw_rev_32 dev_hw_rev=32 -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# Rule 1: hw_rev 255.
+decide invalid_hw_rev_255 dev_hw_rev=255 -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# The limit: hw_rev 31 with bit 31 of hw_mask set.
+decide limit_hw_rev_31 dev_hw_rev=31 rel_hw_mask=2147483648 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# The limit: hw_rev 0 with bit 0 of hw_mask set.
+decide limit_hw_rev_0 dev_hw_rev=0 rel_hw_mask=1 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# Rule 1: the device has nine groups (up to 8).
+decide invalid_nine_device_groups dev_groups=g1,g2,g3,g4,g5,g6,g7,g8,g9 -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# The limit: the device has eight groups.
+decide limit_eight_device_groups dev_groups=g1,g2,g3,g4,g5,g6,g7,g8 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# Rule 1: a group of the device has a name of 33 bytes.
+decide invalid_device_group_name_33 dev_groups=nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# The limit: a group of the device has a name of 32 bytes.
+decide limit_device_group_name_32 dev_groups=nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# Rule 1: a group of the device has a name of 0 bytes (a list is split at every comma: a, followed by a comma and nothing).
+decide invalid_device_group_name_empty dev_groups=a, -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# Rule 1: a group name of 0 bytes in deny_groups.
+decide invalid_group_name_empty pol_deny_groups=,b -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# Rule 1: a release_id of 0 bytes (1 to 32); the salt is empty too, so it would be the empty release_id.
+decide invalid_release_id_empty rel_id=- -> offer=0 reason=HOLD_INVALID_POLICY bucket=1168 next=0 stop=0
+# Rule 1: a release_id of 33 bytes.
+decide invalid_release_id_33 rel_id=rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr -> offer=0 reason=HOLD_INVALID_POLICY bucket=4116 next=0 stop=0
+# The limit: a release_id of 32 bytes.
+decide limit_release_id_32 rel_id=rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr -> offer=1 reason=OFFER_IN_STAGE bucket=1894 next=0 stop=0
+# Rule 1: a release_id of 0 bytes is invalid also when a salt is given.
+decide invalid_release_id_empty_with_salt rel_id=- pol_salt=fixed-1 -> offer=0 reason=HOLD_INVALID_POLICY bucket=8620 next=0 stop=0
+# Rule 1: the pause rule has min_sample 0 (1 and up).
+decide invalid_pause_min_sample_0 pol_pause_rule=0:500 -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# Rule 1: the stop rule has min_sample 0.
+decide invalid_stop_min_sample_0 pol_stop_rule=0:2000 -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# Rule 1: the pause rule has max_failure_bp 10001 (0 to 10000).
+decide invalid_pause_bp_10001 pol_pause_rule=20:10001 -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# Rule 1: the stop rule has max_failure_bp 10001.
+decide invalid_stop_bp_10001 pol_stop_rule=20:10001 -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# The limit: min_sample 1; one ended attempt that failed is above 500 basis points (the stop rule, 2000, is met too).
+decide limit_min_sample_1 pol_pause_rule=1:500 pol_stop_rule=1:2000 fleet_ended=1 fleet_failed=1 -> offer=0 reason=HOLD_STOPPED_BY_FAILURE_RATE bucket=2087 next=0 stop=1
+# The limit: max_failure_bp 10000 is never met, also when every attempt failed.
+decide limit_max_failure_bp_10000 pol_pause_rule=20:10000 pol_stop_rule=20:10000 fleet_ended=1000 fleet_failed=1000 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# The limit: max_failure_bp 0 is met by one failure in a sample.
+decide limit_max_failure_bp_0 pol_pause_rule=20:0 pol_stop_rule=20:10000 fleet_ended=20 fleet_failed=1 -> offer=0 reason=HOLD_PAUSED_BY_FAILURE_RATE bucket=2087 next=0 stop=0
+# Rule 1: fleet.failed 21 above fleet.ended 20.
+decide invalid_failed_above_ended fleet_ended=20 fleet_failed=21 -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# The limit: fleet.failed equal to fleet.ended is valid (the stop rule is met).
+decide limit_failed_equals_ended fleet_ended=20 fleet_failed=20 -> offer=0 reason=HOLD_STOPPED_BY_FAILURE_RATE bucket=2087 next=0 stop=1
+# Rule 1: a broken limit and numbers that would meet the stop rule: suggest_stop is 0, the numbers are not trusted.
+decide invalid_with_stop_met_numbers pol_max_attempts=0 fleet_ended=20 fleet_failed=5 -> offer=0 reason=HOLD_INVALID_POLICY bucket=2087 next=0 stop=0
+# A policy with no stage is valid: no stage is open, next_eval_s is 0 (nothing to wait for).
+decide no_stage_not_open pol_stages=- -> offer=0 reason=HOLD_NOT_OPEN bucket=2087 next=0 stop=0
+# No stage and the device is in a test group: offered, as before any stage.
+decide no_stage_test_group dev_groups=office pol_test_groups=office pol_stages=- -> offer=1 reason=OFFER_TEST_GROUP bucket=2087 next=0 stop=0
+# No stage and a withdrawn release: the earlier row decides.
+decide no_stage_withdrawn rel_withdrawn=1 pol_stages=- -> offer=0 reason=HOLD_WITHDRAWN bucket=2087 next=0 stop=0
+# No stage and a pause: row 10 comes before row 14.
+decide no_stage_paused pol_stages=- pol_paused=1 -> offer=0 reason=HOLD_PAUSED bucket=2087 next=0 stop=0
+# Row 9: failures 0, so last_failure_s is not read: 100 s is before 0 plus 3600, and still no wait.
+decide backoff_no_failure_ignored pol_stages=0:10000 pol_retry_backoff_s=3600 now_s=100 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# Row 9: failures 0 and a last_failure_s that is 10 s ago: ignored.
+decide backoff_no_failure_recent_time dev_last_failure_s=999990 pol_retry_backoff_s=3600 -> offer=1 reason=OFFER_IN_STAGE bucket=2087 next=0 stop=0
+# Row 9: failures 1 and last_failure_s 0: the wait applies, next_eval_s is 3600.
+decide backoff_one_failure_from_zero dev_failures=1 pol_stages=0:10000 pol_retry_backoff_s=3600 now_s=100 -> offer=0 reason=HOLD_BACKOFF bucket=2087 next=3600 stop=0
+# next_eval_s is 0 in a row that is not 9, 14 or 16: paused at day 0, stage 1 opens at 86400, and the answer does not change by itself.
+decide next_zero_paused pol_paused=1 now_s=0 -> offer=0 reason=HOLD_PAUSED bucket=2087 next=0 stop=0
+# next_eval_s 0 in row 8: the wait of the last failure is not looked at.
+decide next_zero_attempts_exhausted dev_failures=3 dev_last_failure_s=999990 pol_retry_backoff_s=3600 -> offer=0 reason=HOLD_ATTEMPTS_EXHAUSTED bucket=2087 next=0 stop=0
+# next_eval_s 0 in row 15: a later stage opens, but a larger percentage only adds devices.
+decide next_zero_offer_in_stage_later_stage dev_id=probe-30322 now_s=86400 -> offer=1 reason=OFFER_IN_STAGE bucket=50 next=0 stop=0
+# next_eval_s 0 in row 2, with a stage still to open.
+decide next_zero_withdrawn rel_withdrawn=1 now_s=0 -> offer=0 reason=HOLD_WITHDRAWN bucket=2087 next=0 stop=0
+# suggest_stop is 1 under row 2: the stop rule is met by the fleet numbers (5 of 20 against 2000).
+decide stop_flag_under_withdrawn rel_withdrawn=1 fleet_ended=20 fleet_failed=5 -> offer=0 reason=HOLD_WITHDRAWN bucket=2087 next=0 stop=1
+# suggest_stop is 1 under row 3.
+decide stop_flag_under_not_applicable dev_product=7570702D757064617465732D74657374 fleet_ended=20 fleet_failed=5 -> offer=0 reason=HOLD_NOT_APPLICABLE bucket=2087 next=0 stop=1
+# suggest_stop is 1 under row 4.
+decide stop_flag_under_already_current dev_running=1.3.0.0 fleet_ended=20 fleet_failed=5 -> offer=0 reason=HOLD_ALREADY_CURRENT bucket=2087 next=0 stop=1
+# suggest_stop is 1 under row 5.
+decide stop_flag_under_intermediate rel_min_current=1.2.3.5 fleet_ended=20 fleet_failed=5 -> offer=0 reason=HOLD_NEEDS_INTERMEDIATE bucket=2087 next=0 stop=1
+# suggest_stop is 1 under row 6.
+decide stop_flag_under_denied dev_groups=blocked pol_deny_groups=blocked fleet_ended=20 fleet_failed=5 -> offer=0 reason=HOLD_DENIED_GROUP bucket=2087 next=0 stop=1
+# suggest_stop is 1 under row 7.
+decide stop_flag_under_not_in_audience pol_only_groups=pilot fleet_ended=20 fleet_failed=5 -> offer=0 reason=HOLD_NOT_IN_AUDIENCE bucket=2087 next=0 stop=1
+# suggest_stop is 1 under row 8.
+decide stop_flag_under_attempts_exhausted dev_failures=3 fleet_ended=20 fleet_failed=5 -> offer=0 reason=HOLD_ATTEMPTS_EXHAUSTED bucket=2087 next=0 stop=1
+# suggest_stop is 1 under row 9.
+decide stop_flag_under_backoff dev_failures=1 dev_last_failure_s=999900 pol_retry_backoff_s=3600 fleet_ended=20 fleet_failed=5 -> offer=0 reason=HOLD_BACKOFF bucket=2087 next=1003500 stop=1
+# suggest_stop is 0 under row 9 when the stop rule is not met (4 of 20 is not above 2000).
+decide stop_flag_off_when_not_met dev_failures=1 dev_last_failure_s=999900 pol_retry_backoff_s=3600 fleet_ended=20 fleet_failed=4 -> offer=0 reason=HOLD_BACKOFF bucket=2087 next=1003500 stop=0

@@ -2,7 +2,7 @@
 <!-- run `just docs` instead. Module usage and code examples live in -->
 <!-- each folder's README.md and in the crate's rustdoc. -->
 
-# runtime-rs
+# runtime-rs-link
 
 [![CI](https://github.com/the-protobuf-project/runtime-rs/actions/workflows/ci.yaml/badge.svg)](https://github.com/the-protobuf-project/runtime-rs/actions/workflows/ci.yaml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
@@ -77,6 +77,7 @@ Every crate declares a `description` in its `Cargo.toml` and carries crate-level
 | [`streams`](streams) <br/>`tpp-streams` | Backend-agnostic publish/subscribe streams over Kafka, NATS, RabbitMQ, Redis, MQTT, ZeroMQ, and OPC UA | [Guide](streams/README.md) | [Source](streams/src/README.md) | [Tests](streams/tests/README.md) | [API](https://docs.rs/tpp-streams) |
 | [`telemetry`](telemetry) <br/>`tpp-telemetry` | Shared runtime metrics, correlated logs and cancellation-safe tracing over caller-owned providers | [Guide](telemetry/README.md) | [Source](telemetry/src/README.md) | [Tests](telemetry/tests/README.md) | [API](https://docs.rs/tpp-telemetry) |
 | [`transcode`](transcode) <br/>`tpp-transcode` | Serves a gRPC service as REST and WebSocket, from a route table compiled by protoc-gen-transcode | [Guide](transcode/README.md) | [Source](transcode/src/README.md) | [Tests](transcode/tests/README.md) | [API](https://docs.rs/tpp-transcode) |
+| [`updates`](updates) <br/>`tpp-updates` | Sends firmware to a device over a Link: signed releases, uploads that go on where they stopped, trial and rollback, and the record of each attempt | [Guide](updates/README.md) |
 
 `grpc` hosts services and gateways and drives `agents` for MCP and A2A.
 `network` clients, `cache` strategies and `database` stores stand on their own,
