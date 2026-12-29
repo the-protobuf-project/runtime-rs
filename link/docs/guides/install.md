@@ -20,7 +20,7 @@ You need Rust 1.99 or newer (`rust-version` in the root `Cargo.toml`). The libra
 brew install rustup protobuf && rustup default stable   # macOS
 ```
 
-Not tried: Linux (`sudo apt install protobuf-compiler` and rustup from rustup.rs) and Windows. On Windows everything but `provider` was compiled, from a Mac; `provider` needs a C compiler for Windows. UDP and memory do not depend on the platform.
+On Linux, `sudo apt install protobuf-compiler` and rustup from rustup.rs. The tests run on macOS, Linux and Windows for every change. Not tried: a real serial port on Windows, where the tests use a named pipe.
 
 ## Get the library
 
